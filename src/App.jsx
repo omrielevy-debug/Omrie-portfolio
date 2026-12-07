@@ -1,0 +1,39 @@
+import { useEffect, useState } from 'react';
+import { Board } from './dc/runtime.jsx';
+import content from './content.js';
+import desktopTree from './boards/desktop.tree.json';
+import mobileTree from './boards/mobile.tree.json';
+import desktopCss from './boards/desktop.css?raw';
+import mobileCss from './boards/mobile.css?raw';
+import makeDesktop from './boards/desktop.logic.js';
+import makeMobile from './boards/mobile.logic.js';
+
+const BOARDS = {
+  desktop: { ...desktopTree, css: desktopCss, make: makeDesktop },
+  mobile: { ...mobileTree, css: mobileCss, make: makeMobile },
+};
+
+function pick() {
+  const w = window.innerWidth, h = window.innerHeight;
+  return w < 768 || w / h < 0.8 ? 'mobile' : 'desktop';
+}
+
+export default function App() {
+  const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight, kind: pick() });
+  useEffect(() => {
+    const on = () => setSize({ w: window.innerWidth, h: window.innerHeight, kind: pick() });
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  const b = BOARDS[size.kind];
+  const scale = Math.min(size.w / b.w, size.h / b.h);
+  return (
+    <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#03060C' }}>
+      <div style={{ width: b.w * scale, height: b.h * scale, position: 'relative', flex: 'none' }}>
+        <div style={{ width: b.w, height: b.h, transform: `scale(${scale})`, transformOrigin: '0 0', position: 'absolute', left: 0, top: 0 }}>
+          <Board key={size.kind} board={b} make={b.make} content={content} />
+        </div>
+      </div>
+    </div>
+  );
+}

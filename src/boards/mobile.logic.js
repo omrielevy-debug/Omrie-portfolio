@@ -1,0 +1,596 @@
+/* Generated from the Claude Design prototype. */
+
+export default function make(DCLogic, CONTENT) {
+return class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { lang: (typeof navigator !== 'undefined' && /^he/i.test(navigator.language || '')) ? 'he' : 'en', phase: 'intro', sx: 0, sy: 0, view: 0, ti: 2, x: 6, face: 1, moved: false, open: null, smooth: true, tick: 0 };
+this.stage = null;
+this.timers = [];
+}
+componentDidMount() {
+this.wheelH = (e) => {
+const ph = this.state.phase;
+if (ph !== 'timeline' && ph !== 'page') return;
+e.preventDefault();
+const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+this.panBy(d);
+};
+if (this.stage) this.stage.addEventListener('wheel', this.wheelH, { passive: false });
+this.tickT = setInterval(() => { if (this.state.phase === 'timeline') this.setState({ tick: (this.state.tick || 0) + 1 }); }, 700);
+this.journey();
+}
+componentWillUnmount() { if (this.twIv) clearInterval(this.twIv); this.clearT(); clearInterval(this.tickT); if (this.raf) cancelAnimationFrame(this.raf); if (this.stage && this.wheelH) this.stage.removeEventListener('wheel', this.wheelH); }
+clearT() { (this.timers || []).forEach((t) => clearTimeout(t)); this.timers = []; }
+later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+maxView() { return 300 - 31.8; }
+navList(ti) { return this.data()[ti].clips.filter((k) => k.kind !== 'next').slice().sort((a, b) => a.start - b.start); }
+airSet() {
+if (this._air) return this._air;
+const D = this.data();
+const pools = [0, 1, 2].map((ti) => D[ti].clips.map((c, ci) => ({ ti: ti, ci: ci, kind: c.kind })).filter((x) => x.kind !== 'next'));
+const lanes = [150, 262, 374, 486, 598];
+let seed = 20261206;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let q = Math.imul(seed ^ seed >>> 15, 1 | seed); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
+const shuf = (arr) => { const r = arr.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const tmp = r[i]; r[i] = r[j]; r[j] = tmp; } return r; };
+const queues = pools.map((pl) => shuf(pl)); const qi = [0, 0, 0];
+const out = [];
+let k = 0, bag = [];
+for (let w = 0; w < 15; w++) {
+const r0 = rnd(); const n = r0 < 0.25 ? 1 : (r0 < 0.7 ? 2 : 3);
+const ls = shuf(lanes).slice(0, n);
+const tw = 600 + w * 1500 + Math.round((rnd() - 0.5) * 500);
+let off = 0;
+for (let m = 0; m < n; m++) {
+if (!bag.length) bag = shuf([0, 1, 2]);
+const ti = bag.pop();
+const q = queues[ti]; const pick = q[qi[ti]++ % q.length];
+const t = tw + off; off += 300 + Math.round(rnd() * 350);
+const clash = (yy) => out.some((o2) => Math.abs(o2.d - t * 0.36) < 300 && Math.abs(o2.y - yy) < 44);
+let y = ls[m] + Math.round((rnd() - 0.5) * 36);
+if (clash(y)) { const alt = shuf(lanes).find((ln) => !clash(ln)); if (alt !== undefined) y = alt; }
+out.push({ key: 'a' + k++, ck: pick.ti + '-' + pick.ci, ti: pick.ti, ci: pick.ci, t: t, d: t * 0.36, y: y });
+}
+}
+this._air = out;
+return this._air;
+}
+airX(a, w) { return 400 - ((w || 0) - (this.w0 || 0) - a.d) * 0.45; }
+loop() {
+if (this.raf) cancelAnimationFrame(this.raf);
+let last = Date.now();
+const step = () => {
+const st = this.state;
+const ph = st.phase;
+if (ph !== 'intro' && ph !== 'cruise' && ph !== 'approach') { this.sndEngine(false, 0, 0); this.raf = null; return; }
+const tnow = Date.now(); const dt = Math.min(64, tnow - last); last = tnow;
+const base = 0.36;
+const got = Object.assign({}, st.got || {});
+const caught = Object.keys(got).length;
+let target = base * 0.6;
+if (ph === 'cruise') {
+const el = tnow - (this.cruiseT || tnow);
+const fast = base * Math.min(1.8, 1 + 0.1 * caught);
+const rel = (st.w || 0) - (this.w0 || 0);
+const lastD = this.airSet().reduce((m, a) => Math.max(m, a.d), 0);
+target = rel < lastD + 1450 ? fast : base * 0.6;
+if (!this.czDone && rel > lastD * 0.5) { this.czDone = true; setTimeout(() => this.crossZoom(), 0); }
+if (rel > lastD + 1450 || el > 50000) setTimeout(() => this.towerShot(), 0);
+}
+const v = (st.v || 0) + (target - (st.v || 0)) * Math.min(1, dt / (target < (st.v || 0) ? 1400 : 350));
+const w = (st.w || 0) + v * dt;
+const now = tnow - (this.cruiseT || tnow);
+let changed = false; const newly = [];
+if (ph === 'cruise') {
+const W = 170, H = Math.round(W * 180 / 340); const px = 40 + st.sx, py = 360 + st.sy;
+this.airSet().forEach((a) => {
+if (got[a.key]) return;
+const x = this.airX(a, w);
+if (x > -130 && x < 400 && x < px + W * 0.95 && x + 122 > px + W * 0.12 && a.y < py + H * 0.85 && a.y + 30 > py + H * 0.15) { got[a.key] = now; changed = true; newly.push(a); }
+});
+}
+const upd = { now: now, v: v, w: w };
+this.sndEngine(st.shot !== 2, v / 0.36, st.pitch || 0);
+if (changed) upd.got = got;
+if (newly.length) { this.sfx('catch'); const first = caught === 0; setTimeout(() => this.bc(first ? 'first' : ['build', 'design', 'video'][newly[0].ti], first), 0); }
+if (ph === 'cruise' && tnow - (this.bcLast || tnow) > 9000) setTimeout(() => this.bc('idle'), 0);
+if ((ph === 'intro' || ph === 'cruise') && st.tsx != null) {
+const k = 1 - Math.exp(-dt / 90);
+const nsx = st.sx + (st.tsx - st.sx) * k, nsy = st.sy + (st.tsy - st.sy) * k;
+const vy = dt > 0 ? (nsy - st.sy) / dt : 0;
+const pt = Math.max(-12, Math.min(12, vy * 22));
+upd.sx = nsx; upd.sy = nsy; upd.pitch = (st.pitch || 0) + (pt - (st.pitch || 0)) * Math.min(1, dt / 120);
+}
+this.setState(upd);
+this.raf = requestAnimationFrame(step);
+};
+this.raf = requestAnimationFrame(step);
+}
+startApproach() {
+if (this.approaching) return;
+this.approaching = true;
+this.setState({ phase: 'approach', ti: 2, x: 6, view: 0, face: 1, shot: 0 }); if (!this.shotDone) this.bc('land', true);
+this.later(() => { this.setState({ phase: 'timeline', touched: true, bc: null }); this.sfx('land'); }, 4000);
+this.later(() => this.setState({ touched: false }), 4800);
+}
+journey() {
+this.clearT();
+this.setState({ got: {}, now: 0, v: 0.2, w: 0 });
+this.anchor = null;
+this.setState({ phase: 'intro', cd: null, steered: false, tsx: null, tsy: null, pitch: 0, sx: 0, sy: 0, view: 0, ti: 2, x: 6, moved: false, smooth: true, face: 1, touched: false, open: null });
+this.cruiseT = Date.now(); this.loop();
+this.later(() => this.bc('pre'), 900); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 3400); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 4000); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 4600);
+this.later(() => { this.anchor = null; this.setState({ phase: 'cruise', cd: 'GO', sx: 0, sy: 0, tsx: null, tsy: null, pitch: 0, steered: false, face: 1 }); this.cruiseT = Date.now(); this.w0 = this.state.w || 0; this.bc('go', true); this.sfx('go'); }, 5200);
+this.later(() => this.setState({ cd: null }), 5800);
+this.approaching = false;
+this.czDone = false; this.shotDone = false; this.missT = {}; this.bcN = {}; this.bcLast = 0; this.setState({ cz: 0, bc: null, twOpen: false, pan: 0, shot: 0 });
+}
+sndInit() {
+if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
+const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null; if (!AC) return;
+let ac; try { ac = new AC(); } catch (err) { return; }
+this.ac = ac;
+const m = ac.createGain(); m.gain.value = this.state.mute ? 0 : 0.55; m.connect(ac.destination); this.master = m;
+const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noiseBuf = b;
+const eg = ac.createGain(); eg.gain.value = 0;
+const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 2;
+const o1 = ac.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 62;
+const o2 = ac.createOscillator(); o2.type = 'square'; o2.frequency.value = 124.5;
+const g2 = ac.createGain(); g2.gain.value = 0.35;
+const am = ac.createGain(); am.gain.value = 0.6;
+const lfo = ac.createOscillator(); lfo.frequency.value = 24; const lfoG = ac.createGain(); lfoG.gain.value = 0.4; lfo.connect(lfoG); lfoG.connect(am.gain);
+o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(am); am.connect(eg); eg.connect(m);
+o1.start(); o2.start(); lfo.start();
+this.eng = { g: eg, lp: lp, o1: o1, o2: o2, lfo: lfo };
+}
+sndEngine(on, speed, climb) {
+const e = this.eng; if (!e) return; const t = this.ac.currentTime;
+const f = 55 + speed * 45 - climb * 0.9;
+e.o1.frequency.setTargetAtTime(f, t, 0.15); e.o2.frequency.setTargetAtTime(f * 2.01, t, 0.15); e.lfo.frequency.setTargetAtTime(14 + speed * 30, t, 0.2);
+e.lp.frequency.setTargetAtTime(Math.max(200, 350 + speed * 900 - climb * 12), t, 0.2);
+e.g.gain.setTargetAtTime(on ? 0.016 : 0, t, on ? 0.4 : 0.5);
+}
+tone(f0, f1, dur, type, vol, delay) {
+const ac = this.ac; if (!ac || this.state.mute) return; const t = ac.currentTime + (delay || 0);
+const o = ac.createOscillator(); o.type = type || 'sine'; const g = ac.createGain();
+o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05);
+}
+noise(dur, type, f0, f1, vol, delay, q) {
+const ac = this.ac; if (!ac || this.state.mute) return; const t = ac.currentTime + (delay || 0);
+const s = ac.createBufferSource(); s.buffer = this.noiseBuf; const fl = ac.createBiquadFilter(); fl.type = type || 'bandpass'; fl.Q.value = q || 1.2;
+fl.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + Math.min(0.03, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+s.connect(fl); fl.connect(g); g.connect(this.master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+}
+sfx(k, a) {
+if (!this.ac || this.state.mute) return;
+try {
+if (k === 'catch') { this.tone(880, 1320, 0.12, 'triangle', 0.18); this.tone(1320, 1760, 0.14, 'sine', 0.12, 0.07); }
+else if (k === 'miss') this.tone(320, 140, 0.32, 'triangle', 0.12);
+else if (k === 'beep') this.tone(620, 620, 0.14, 'square', 0.07);
+else if (k === 'go') this.tone(940, 940, 0.3, 'square', 0.08);
+else if (k === 'whoosh') this.noise(0.7, 'bandpass', a ? 2200 : 300, a ? 300 : 2400, 0.25, 0, 0.8);
+else if (k === 'radio') { this.noise(0.18, 'bandpass', 1800, 1800, 0.12, 0, 3); this.tone(1400, 1400, 0.05, 'sine', 0.05, 0.02); }
+else if (k === 'roger') this.tone(1250, 1250, 0.09, 'sine', 0.08, a || 0);
+else if (k === 'beam') { this.noise(0.05, 'highpass', 3000, 3000, 0.15); this.tone(180, 360, 1.1, 'sine', 0.06, 0.05); }
+else if (k === 'cut') this.noise(0.04, 'highpass', 2500, 2500, 0.22);
+else if (k === 'rec') { this.tone(1000, 1000, 0.07, 'sine', 0.08, 0.05); this.tone(1000, 1000, 0.07, 'sine', 0.08, 0.2); }
+else if (k === 'land') { this.tone(110, 45, 0.35, 'sine', 0.3); this.noise(0.25, 'lowpass', 600, 200, 0.18); }
+else if (k === 'tick') this.noise(0.03, 'highpass', 3500, 3500, 0.08);
+else if (k === 'lock') { let d = 0, iv = 0.2; while (d < 1.1) { this.tone(1600, 1600, 0.045, 'square', 0.05, d); d += iv; iv = Math.max(0.045, iv * 0.72); } this.tone(1600, 1600, 0.4, 'square', 0.05, 1.12); }
+else if (k === 'door') { this.noise(0.55, 'bandpass', 260, 900, 0.1, 0, 6); this.tone(90, 70, 0.2, 'triangle', 0.08, 0.5); }
+else if (k === 'thunk') { this.tone(120, 60, 0.18, 'triangle', 0.16); this.noise(0.08, 'lowpass', 800, 300, 0.12); }
+else if (k === 'open') this.noise(0.35, 'bandpass', 500, 2500, 0.14, 0, 0.9);
+} catch (err) {}
+}
+toggleMute() { const m = !this.state.mute; this.setState({ mute: m }); if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.55, this.ac.currentTime, 0.05); }
+twVidURL() { return '/assets/tower-band-6dc58b42a4.mp4'; }
+prepVid(el) { el.muted = true; el.defaultMuted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', ''); el.preload = 'auto'; if (!el.getAttribute('src')) el.src = this.twVidURL(); }
+twVidSync(want) { this.twWant = want; const el = this.twVid; if (!el) return; if (want && el.paused) { if (el.ended || (el.duration && el.currentTime >= el.duration - 0.05)) el.currentTime = 0; const p = el.play(); if (p && p.catch) p.catch(() => {}); } }
+twT() { return CONTENT.tower; }
+towerVals(ph) {
+const st = this.state;
+const lang = st.lang || 'en';
+const T = this.twT()[lang];
+const now = Date.now();
+const air = ph === 'intro' || ph === 'cruise' || ph === 'approach';
+let bcOn = false, bcText = '';
+if (air && st.bc) { const full = T.bc[st.bc.kind][st.bc.i] || ''; const el = now - st.bc.t0; bcOn = el < full.length * 28 + 3400; bcText = full.slice(0, Math.max(0, Math.floor(el / 28))); }
+const hot = ph === 'timeline' && !st.twOpen && (st.pan || 0) >= 100;
+const log = (st.twLog || []).filter((m) => now >= m.t0).map((m) => {
+const full = this.twText(m); const v = m.who === 'v';
+const n = v ? full.length : Math.max(0, Math.floor((now - m.t0) / 28));
+return { align: v ? 'flex-end' : 'flex-start', bg: v ? 'rgba(255,107,44,.12)' : '#0B111A', bd: v ? '#FF6B2C' : '#22344A', color: '#F4F1EA', lc: v ? '#FF6B2C' : '#6FA8C9', who: v ? T.ui.you : T.ui.tower + ' ▸', text: full.slice(0, n), typing: !v && n < full.length };
+}).reverse();
+const busy = (st.twLog || []).some((m) => m.who === 't' && now - m.t0 < this.twText(m).length * 28);
+const asked = st.twAsked || [];
+return {
+bcOn: bcOn, bcText: bcText, twDir: lang === 'he' ? 'rtl' : 'ltr', twTowerLbl: T.ui.tower, langBtn: lang === 'he' ? 'EN' : 'עב',
+toggleLang: () => this.setState({ lang: (this.state.lang || 'en') === 'he' ? 'en' : 'he' }),
+bcTop: ph === 'intro' ? 60 : (st.shot === 2 ? 700 : 92), ftOp: ph === 'intro' || ph === 'cruise' ? 1 : 0,
+towerOp: ph === 'timeline' && (st.x >= 285 || (st.pan || 0) > 0) ? 1 : 0, towerPE: ph === 'timeline' && (st.x >= 285 || (st.pan || 0) > 0) ? 'auto' : 'none', towerHot: hot ? 'hot' : '',
+towerLabel: hot ? T.ui.tap : '',
+...this.shotVals(ph, st, now),
+panX: -Math.round(ph === 'timeline' ? (st.pan || 0) : 0), panBg: -Math.round((ph === 'timeline' ? (st.pan || 0) : 0) * 0.6), panDur: st.smooth === false ? '0s' : '.6s cubic-bezier(.3,.7,.25,1)',
+openTower: () => this.openTower(), towerIn: () => this.setState({ twHover: true }), towerOut: () => this.setState({ twHover: false }),
+twOpen: ph === 'timeline' && !!st.twOpen, twOpenLbl: T.ui.open, twCloseLbl: T.ui.close, twAskLbl: T.ui.ask,
+closeTower: () => this.setState({ twOpen: false }),
+twLog: log, twQOp: busy ? 0.45 : 1,
+twQs: T.qa.map((q, i) => ({ text: q[0], i: i, ask: () => this.twAsk(i) })).filter((q) => asked.indexOf(q.i) < 0)
+};
+}
+bc(kind, force) {
+const now = Date.now();
+const ph = this.state.phase;
+if (ph !== 'intro' && ph !== 'cruise' && ph !== 'approach') return;
+const cur = this.state.bc;
+const T = this.twT()[this.state.lang || 'en'];
+if (!force && cur) { const L = (T.bc[cur.kind][cur.i] || '').length; if (now - cur.t0 < L * 28 + 1800) return; }
+if (!force && this.bcLast && now - this.bcLast < 3200) return;
+if (!this.bcN) this.bcN = {};
+const n = this.bcN[kind] || 0; this.bcN[kind] = n + 1;
+this.bcLast = now;
+this.setState({ bc: { kind: kind, i: n % T.bc[kind].length, t0: now } });
+this.sfx('radio'); this.sfx('roger', (T.bc[kind][n % T.bc[kind].length] || '').length * 0.028 + 0.25);
+}
+panBy(d) {
+const st = this.state;
+const tot = Math.max(0, Math.min(3000 + (st.phase === 'timeline' ? (st.twOpen ? 442 : 187) : 0), st.x * 10 + (st.pan || 0) + d));
+this.setState({ x: Math.min(300, tot / 10), pan: Math.max(0, tot - 3000), moved: true, smooth: false, twOpen: !!st.twOpen && tot - 3000 > 300 });
+}
+towerShot() {
+if (this.shotDone || this.approaching) return;
+this.shotDone = true; this.shotT = Date.now();
+this.setState({ shot: 1 }); this.sfx('beam');
+this.later(() => this.sfx('lock'), 1100);
+this.later(() => { this.shotT2 = Date.now(); this.setState({ shot: 2 }); this.sfx('cut'); this.sfx('rec'); this.bc('land', true); }, 2700);
+this.later(() => { this.setState({ shot: 0 }); this.sfx('cut'); this.startApproach(); }, 4900);
+}
+shotVals(ph, st, now) {
+const out = { shotBeam: false, shotCam: false, lkOn: false };
+if (ph !== 'cruise' || !st.shot) return out;
+if (st.shot === 2) { const e = Math.max(0, now - (this.shotT2 || now)); const fr = Math.floor(e / 40); const ss = 12 + Math.floor(fr / 25); out.shotCam = true; out.camTC = '00:04:' + String(ss).padStart(2, '0') + ':' + String(fr % 25).padStart(2, '0'); return out; }
+const e = now - (this.shotT || now);
+const ox = 300, oy = 668;
+const sx = st.sx || 0, sy = st.sy || 0;
+const tx = 40 + sx + 85, ty = 360 + sy + 45;
+const W = 170, H = 90; const bx = 40 + sx, by = 360 + sy;
+const tgt = Math.atan2(ty - oy, tx - ox) * 180 / Math.PI;
+const k = Math.max(0, Math.min(1, (e - 300) / 750)); const ek = 1 - Math.pow(1 - k, 3);
+const a = tgt + 38 * (1 - ek);
+out.shotBeam = true; out.bmX = ox; out.bmY = oy; out.bmA = a.toFixed(2); out.bmOp = Math.max(0, Math.min(1, (e - 180) / 250)).toFixed(2);
+out.spX = tx; out.spY = ty; out.spOp = Math.max(0, Math.min(1, (e - 950) / 200)).toFixed(2);
+const lk = (e - 1100) / 420;
+if (lk > 0) { const kk = Math.min(1, lk); const sc = 1 + 1.4 * Math.pow(1 - kk, 3); const lw = W * 0.92 * sc, lh = H * 1.05 * sc; const cx = bx + W * 0.5, cy = by + H * 0.5;
+out.lkOn = true; out.lkL = Math.round(cx - lw / 2); out.lkT = Math.round(cy - lh / 2); out.lkW = Math.round(lw); out.lkH = Math.round(lh); out.lkOp = Math.min(1, lk * 2.5).toFixed(2); out.lkDone = kk >= 1;
+out.lkX = Math.round(cx); out.lkY = Math.round(cy); out.lkRx = Math.round(W * 0.95); out.lkRy = Math.round(H * 1.25); out.lkDark = Math.max(0, Math.min(1, (e - 1100) / 300)).toFixed(2); }
+else out.lkOn = false;
+return out;
+}
+trimArm(c, ti, edge, e) {
+if (this.state.phase !== 'timeline') return;
+const pt = e && e.touches ? e.touches[0] : e; const mx = this.pos(pt).mx;
+if (this.armT) clearTimeout(this.armT);
+this.armT = setTimeout(() => { this.armT = null; this.trimStart(c, ti, edge, this.lastMx != null ? this.lastMx : mx); this.g = { trim: true }; this.sfx('tick'); if (typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} } }, 260);
+}
+trimStart(c, ti, edge, mx) {
+const tr = this.data()[ti];
+const others = tr.clips.filter((k) => k !== c);
+const prevEnd = others.filter((k) => k.start < c.start).reduce((m, k) => Math.max(m, k.start + k.len), 0);
+const nextStart = others.filter((k) => k.start > c.start).reduce((m, k) => Math.min(m, k.start), 300);
+this.trim = { c: c, ti: ti, edge: edge, x0: mx, s0: c.start, l0: c.len, lo: prevEnd, hi: nextStart };
+this.setState({ trimK: ti + ':' + tr.clips.indexOf(c) });
+}
+doTrim(mx, pxs) {
+const t = this.trim; if (!t) return;
+if (t.x0 == null) t.x0 = mx;
+const du = Math.round((mx - t.x0) / pxs * 25) / 25; const MIN = 5;
+if (t.edge === 'L') { const ns = Math.max(t.lo, Math.min(t.s0 + t.l0 - MIN, t.s0 + du)); t.c.start = ns; t.c.len = t.s0 + t.l0 - ns; }
+else { const ne = Math.max(t.s0 + MIN, Math.min(t.hi, t.s0 + t.l0 + du)); t.c.len = ne - t.s0; }
+const sec = Math.round(t.c.len); if (sec !== t.lastS) { t.lastS = sec; this.sfx('tick'); }
+this.setState({ trimTick: (this.state.trimTick || 0) + 1 });
+}
+trimDone() { this.trim = null; this.trimEnd = Date.now(); this.setState({ trimK: null }); }
+trimVals(pxs, g) {
+const t = this.trim;
+if (!t || !this.state.trimK) return { ttOn: false };
+const L = t.c.len; const fr = Math.round(L * 25); const ss = Math.floor(fr / 25);
+const tc = '00:' + String(Math.floor(ss / 60)).padStart(2, '0') + ':' + String(ss % 60).padStart(2, '0') + ':' + String(fr % 25).padStart(2, '0');
+const x = (t.edge === 'L' ? t.c.start : t.c.start + t.c.len) * pxs;
+return { ttOn: true, ttX: Math.round(x), ttY: g.ruler + t.ti * g.rh + 2, ttText: tc };
+}
+openTower() {
+this.sfx('radio');
+if (this.state.phase !== 'timeline') return;
+const now = Date.now();
+if (!this.state.twOpen) this.setState({ twOpen: true, twLog: this.state.twLog && this.state.twLog.length ? this.state.twLog : [{ who: 't', k: 'greet', t0: now }], x: 300, pan: 442, smooth: true, moved: true });
+this.twTick();
+}
+twAsk(i) {
+const log = (this.state.twLog || []).slice();
+const last = log[log.length - 1];
+if (last && last.who === 't' && this.twTyping(last)) return;
+const now = Date.now();
+log.push({ who: 'v', q: i, t0: now }); this.sfx('radio'); log.push({ who: 't', a: i, t0: now + 450 });
+if ((this.state.twAsked || []).length + 1 >= this.twT().en.qa.length) log.push({ who: 't', k: 'done', t0: now + 450 + this.twText({ who: 't', a: i }).length * 28 + 700 });
+this.setState({ twLog: log, twAsked: (this.state.twAsked || []).concat([i]) });
+this.twTick();
+}
+twText(m) {
+const T = this.twT()[this.state.lang || 'en'];
+if (m.who === 'v') return T.qa[m.q][0];
+if (m.k === 'greet') return T.greet;
+if (m.k === 'done') return T.ui.done;
+return T.qa[m.a][1];
+}
+twTyping(m) { return m.who === 't' && Date.now() - m.t0 < this.twText(m).length * 28; }
+twTick() {
+if (this.twIv) return;
+this.twIv = setInterval(() => {
+const log = this.state.twLog || [];
+const busy = log.some((m) => m.who === 't' && Date.now() - m.t0 < this.twText(m).length * 28 + 60);
+this.setState({ twk: (this.state.twk || 0) + 1 });
+if (!busy || !this.state.twOpen) { clearInterval(this.twIv); this.twIv = null; }
+}, 50);
+}
+crossZoom() {
+this.bc('zoom', true); this.sfx('whoosh', 0);
+this.setState({ cz: 1 });
+this.later(() => this.setState({ cz: 2 }), 3700);
+this.later(() => { this.setState({ cz: 0 }); this.sfx('whoosh', 1); }, 4950);
+}
+skip() { this.clearT(); this.approaching = true; this.setState({ bc: null, pan: 0, shot: 0, twOpen: false, cd: null, cz: 0, phase: 'timeline', view: 0, ti: 2, x: 6, touched: false }); }
+data() {
+if (this._d) return this._d;
+this._d = JSON.parse(JSON.stringify(CONTENT.tracks));
+return this._d;
+}
+follow(x) {
+let v = this.state.view;
+if (x > v + 26) v = Math.min(this.maxView(), x - 26);
+if (x < v + 5) v = Math.max(0, x - 5);
+return v;
+}
+find(ti, x) {
+const tr = this.data()[ti];
+return tr ? (tr.clips.find((c) => x >= c.start && x <= c.start + c.len) || null) : null;
+}
+pos(e) {
+if (!this.stage) return { mx: 0, my: 0 };
+const r = this.stage.getBoundingClientRect();
+const s = r.width / 390 || 1;
+return { mx: (e.clientX - r.left) / s, my: (e.clientY - r.top) / s };
+}
+openClip(c, ti) {
+if (!c) return;
+this.sfx('open');
+if (this.panel) this.panel.scrollTop = 0;
+const cx = c.start + c.len / 2;
+this.setState({ pan: 0, twOpen: false, phase: 'page', open: Object.assign({ ti: ti }, c), ti: ti, x: cx, moved: true, smooth: true, sent: false, img: 1, face: cx < this.state.x ? -1 : 1 });
+}
+geom(ph) { return (ph || this.state.phase) === 'page' ? { top: 52, ruler: 18, rh: 28 } : { top: 432, ruler: 28, rh: 78 }; }
+gStart(p) {
+const st = this.state;
+if (this.trim) { this.g = { trim: true }; return; }
+if (st.phase === 'page' && p.my > 186) { this.g = null; return; }
+this.lastMx = p.mx;
+this.g = { x0: st.x, tot: st.x * 10 + (st.pan || 0), x: p.mx, y: p.my, sx: st.tsx != null ? st.tsx : st.sx, sy: st.tsy != null ? st.tsy : st.sy, v: st.view, moved: false };
+if (this.anchor == null) this.anchor = this.g.sx;
+}
+gMove(p) {
+const g = this.g; const st = this.state;
+this.lastMx = p.mx;
+if (!g) return;
+if (g.trim) { this.doTrim(p.mx, 10); return; }
+if (this.armT && Math.abs(p.mx - g.x) + Math.abs(p.my - g.y) > 6) { clearTimeout(this.armT); this.armT = null; }
+const dx = p.mx - g.x, dy = p.my - g.y;
+if (Math.abs(dx) + Math.abs(dy) > 6) g.moved = true;
+if (!g.moved) return;
+if (st.phase === 'intro' || st.phase === 'cruise') {
+const nsx = Math.max(-30, Math.min(190, g.sx + dx)), nsy = Math.max(-230, Math.min(270, g.sy + dy));
+let f = st.face;
+if (this.anchor == null) this.anchor = nsx;
+if (f > 0) { if (nsx > this.anchor) this.anchor = nsx; else if (nsx < this.anchor - 40) { f = -1; this.anchor = nsx; } }
+else { if (nsx < this.anchor) this.anchor = nsx; else if (nsx > this.anchor + 40) { f = 1; this.anchor = nsx; } }
+this.setState({ steered: true, tsx: nsx, tsy: nsy, face: 1 });
+} else if (st.phase === 'timeline' || st.phase === 'page') {
+const tot = Math.max(0, Math.min(3000 + (st.twOpen ? 442 : 187), g.tot - dx));
+const nx = Math.min(300, tot / 10); const pan = st.phase === 'timeline' ? Math.max(0, tot - 3000) : 0;
+const ff = nx > st.x + 0.05 ? 1 : (nx < st.x - 0.05 ? -1 : st.face);
+this.setState({ x: nx, pan: pan, moved: true, smooth: false, face: ff, twOpen: !!st.twOpen && pan > 300 });
+}
+}
+gEnd() { if (this.armT) { clearTimeout(this.armT); this.armT = null; } if (this.trim) this.trimDone(); this.g = null; if (this.state.smooth === false) this.setState({ smooth: true }); }
+camVals(ph, st, px, py, W, H) {
+const on = ph === 'cruise' && st.cz;
+const ox = px + W * 0.40, oy = py + H * 0.35;
+const hx = 195 / 2, hy = 422 / 2;
+const cx = Math.max(hx, Math.min(390 - hx, ox)), cy = Math.max(hy + 26, Math.min(844 - hy, oy));
+return { camClass: on ? (st.cz === 1 ? 'czin' : 'czout') : '', camTX: Math.round(2 * (195 - cx)), camTY: Math.round(2 * (420 - cy)) };
+}
+planeVals(ph, st) {
+let n;
+if (ph === 'cruise' || ph === 'approach') { n = (Object.keys(st.got || {}).length + (st.poke || 0)) % 3; this.airN = n; }
+else if (ph === 'intro') { n = (Math.floor(Date.now() / 2500) + (st.poke || 0)) % 3; this.tlKey = undefined; this.airN = 0; }
+else { const c = this.find(st.ti, st.x); const key = c ? st.ti + ':' + c.start : null;
+if (this.tlKey === undefined) { this.tlN = this.airN || 0; this.tlKey = key; }
+else if (key && key !== this.tlKey) { this.tlN = ((this.tlN || 0) + 1) % 3; this.tlKey = key; this.sfx('tick'); }
+n = this.tlN || 0; }
+if (st.shot && ph === 'cruise') n = 2;
+const f = ph === 'approach' ? 1 : st.face;
+if (this.lastFace !== undefined && f !== this.lastFace) this.turned = true;
+this.lastFace = f;
+const pk = (ph === 'intro' || ph === 'cruise');
+return { pokeClass: st.poke ? (st.poke % 2 ? 'pokeA' : 'pokeB') : '', pokePE: pk ? 'auto' : 'none', pokeCur: pk ? 'pointer' : 'default', faceN: n, hW: n === 0 ? 1 : 0, hL: n === 1 ? 1 : 0, hO: n === 2 ? 1 : 0, bankClass: this.turned ? (f > 0 ? 'bankR' : 'bankL') : '' };
+}
+pageVals(o, tracks) {
+const st = this.state;
+const kind = o ? o.kind : '';
+const media = kind === 'video' || kind === 'design' || kind === 'product';
+const m = (o && o.meta) || {};
+const metaRows = kind === 'product'
+  ? [{ k: 'WHAT', v: m.what || '[WHAT IT IS]' }, { k: 'STATUS', v: m.status || '[STATUS]' }, { k: 'BUILT WITH', v: m.built || '[TOOLS]' }, { k: 'YEAR', v: m.year || '[YEAR]' }]
+  : [{ k: 'ROLE', v: m.role || '[ROLE]' }, { k: 'CLIENT', v: m.client || '[CLIENT]' }, { k: 'TOOLS', v: m.tools || '[TOOLS]' }, { k: 'YEAR', v: m.year || '[YEAR]' }];
+let prev = null, next = null;
+if (o) { const list = this.navList(o.ti); const i = list.findIndex((k) => k.start === o.start && k.name === o.name); if (i > 0) prev = list[i - 1]; if (i >= 0 && i < list.length - 1) next = list[i + 1]; }
+const img = st.img || 1;
+const pages = { video: 'V1 · VIDEO / AI', design: 'V2 · DESIGN', product: 'BUILD · PRODUCT', about: 'A1 · ABOUT', contact: 'A1 · CONTACT', next: 'NEXT ON THE TIMELINE' };
+const ctas = { about: '▶ HEAR MY VOICE', contact: "LET'S TALK →" };
+return {
+setPanel: (el) => { this.panel = el; },
+pageTop: st.phase === 'page' ? 186 : 860,
+pageLabel: o ? pages[o.kind] : '', pageTitle: o ? o.name : '', pageBody: o ? o.body : '',
+pageColor: o ? tracks[o.ti].color : '#FF6B2C',
+isMedia: media, isVideo: kind === 'video' || kind === 'product', isDesign: kind === 'design',
+monTag: kind === 'design' ? 'STILLS' : 'PLAYBACK',
+monMedia: kind === 'design' ? '[PROJECT IMAGE ' + img + ']' : ((o && o.media) || '[PROJECT VIDEO]'),
+tcEnd: '[DURATION]', imgN: img,
+imgPrev: () => this.setState({ img: img > 1 ? img - 1 : 6 }),
+imgNext: () => this.setState({ img: img < 6 ? img + 1 : 1 }),
+metaRows: metaRows,
+hasCase: !!(o && o.caseStudy),
+caseCols: [{ k: 'THE BRIEF', v: (o && o.brief) || '[What was asked, by whom, and why it mattered.]' }, { k: 'THE PROCESS', v: (o && o.process) || '[The key decisions, what you tried, what changed along the way.]' }, { k: 'THE RESULT', v: (o && o.result) || '[What shipped, and how people reacted: numbers, quotes, screenings.]' }],
+caseStills: [{ label: '[PROCESS STILL 1]' }, { label: '[PROCESS STILL 2]' }, { label: '[PROCESS STILL 3]' }],
+hasPrev: !!prev, hasNext: !!next, prevName: prev ? prev.name : '', nextName: next ? next.name : '',
+goPrev: () => { if (prev) this.openClip(prev, o.ti); },
+goNext: () => { if (next) this.openClip(next, o.ti); },
+isAbout: kind === 'about', isContact: kind === 'contact', isNext: kind === 'next',
+hasCta: kind === 'about' || kind === 'contact', pageCta: ctas[kind] || '',
+sent: !!st.sent, notSent: !st.sent, send: () => this.setState({ sent: true })
+};
+}
+renderVals() {
+const st = this.state;
+const ph = st.phase;
+const tracks = this.data();
+const cur = this.find(st.ti, st.x);
+const gg = this.geom(ph === 'approach' ? 'timeline' : ph);
+const lane = (ti) => gg.top + gg.ruler + ti * gg.rh;
+const W = ph === 'intro' ? 230 : (ph === 'cruise' ? 170 : (ph === 'page' ? 44 : 84));
+const H = Math.round(W * 180 / 340);
+const vw = Math.max(0, Math.min(300 - 31.8, st.x - 15.9));
+const headS = (st.x - vw) * 10;
+const keyPos = () => ({ x: 8 + 56 + headS - W / 2, y: lane(st.ti) + gg.rh / 2 - H * 0.95 });
+let px, py, ptr;
+if (ph === 'intro') { px = 130 + st.sx; py = 420 + st.sy; ptr = 'none'; }
+else if (ph === 'cruise') { px = 40 + st.sx; py = 360 + st.sy; ptr = st.steered ? 'width 1.6s ease, height 1.6s ease' : 'left 2.4s ease-in-out, top 2.4s ease-in-out, width 1.6s ease, height 1.6s ease'; }
+else if (ph === 'approach') { const k = keyPos(); px = k.x; py = k.y; ptr = 'left 4s cubic-bezier(.45,.05,.35,1), top 4s cubic-bezier(.5,0,.3,1), width 3.6s ease, height 3.6s ease'; }
+else { const k = keyPos(); px = k.x; py = k.y; ptr = st.smooth === false ? 'top .3s ease-out, width .9s ease, height .9s ease' : 'left .35s ease-out, top .3s ease-out, width .9s ease, height .9s ease'; }
+const air = ph === 'intro' || ph === 'cruise';
+let pLeft = 8, pTrans = 'left .6s ease, opacity .5s ease, top .9s cubic-bezier(.65,0,.35,1), height .9s cubic-bezier(.65,0,.35,1)';
+if (air) { pLeft = 420; pTrans = 'none'; }
+if (ph === 'approach') { pLeft = 8; pTrans = 'left 4s cubic-bezier(.25,.6,.3,1)'; }
+const gotMap = st.got || {};
+const airKeys = {}; const caughtCk = {};
+this.airSet().forEach((a) => { airKeys[a.ck] = true; if (gotMap[a.key]) caughtCk[a.ck] = true; });
+const trackLabel = ['BUILD', 'DESIGN', 'VIDEO'];
+const off = { left: -300, top: 0, bg: '#000', color: '#000', track: '', name: '', op: 0, scale: 1, trans: 'none' };
+const airClips = (ph === 'cruise' || ph === 'approach') ? this.airSet().map((a) => {
+const tr = tracks[a.ti]; const c = tr.clips[a.ci];
+const t = st.now || 0;
+const g2 = gotMap[a.key];
+if (g2) {
+const age = t - g2;
+if (age > 1000) return off;
+const cx = 24 + a.ti * 116 + 55, cy = 72;
+return { left: cx - 61, top: cy - 15, bg: tr.color, color: tr.color, track: trackLabel[a.ti], name: c.name, op: 0, scale: 0.35, trans: 'left .7s cubic-bezier(.5,0,.3,1), top .7s cubic-bezier(.5,0,.3,1), transform .7s cubic-bezier(.5,0,.3,1), opacity .15s ease .7s' };
+}
+const x = this.airX(a, st.w);
+if (!this.missT) this.missT = {};
+if (!this.missT[a.key] && x + 122 < (ph === 'cruise' ? px + W * 0.12 : 120)) { this.missT[a.key] = t || 1; if (ph === 'cruise') setTimeout(() => { this.sfx('miss'); this.bc('miss'); }, 0); }
+if (this.missT[a.key]) {
+if (t - this.missT[a.key] > 800 || x < -140) return off;
+return { left: Math.round(x), top: a.y + 18, bg: tr.bg, color: tr.color, track: trackLabel[a.ti], name: c.name, op: 0, scale: 0.82, trans: 'top .7s ease-in, transform .7s ease-in, opacity .7s ease-in' };
+}
+if (x < -140 || x > 400) return off;
+return { left: Math.round(x), top: a.y, bg: tr.bg, color: tr.color, track: trackLabel[a.ti], name: c.name, op: 1, scale: 1, trans: 'none' };
+}) : [];
+const counters = [0, 1, 2].map((ti) => { const items = this.airSet().filter((a) => a.ti === ti); const t = st.now || 0; const flash = items.some((a) => gotMap[a.key] && t - gotMap[a.key] > 650 && t - gotMap[a.key] < 1100); return { label: trackLabel[ti], color: tracks[ti].color, total: items.length, got: items.filter((a) => gotMap[a.key] && t - gotMap[a.key] > 700).length, bg: flash ? tracks[ti].color + '55' : 'rgba(0,0,0,0.6)', scale: flash ? 1.12 : 1 }; });
+const o = st.open;
+const onTl = ph === 'timeline';
+const pvOn = onTl && !!cur && st.moved;
+const ptr2 = pvOn ? tracks[st.ti] : null;
+const k6 = (st.tick || 0) % 6;
+const kinds = { video: 'VIDEO / AI', design: 'DESIGN', product: 'PRODUCT', about: 'ABOUT', contact: 'CONTACT', next: 'YOUR NEXT PROJECT' };
+return {
+setStage: (el) => { this.stage = el; },
+poke: () => { const ph3 = this.state.phase; if (ph3 !== 'intro' && ph3 !== 'cruise') return; if (this.g && this.g.moved) return; this.setState({ poke: (this.state.poke || 0) + 1 }); },
+onDown: (e) => { this.sndInit(); if (this.lastTouch && Date.now() - this.lastTouch < 900) return; this.gStart(this.pos(e)); },
+onMove: (e) => { if (this.lastTouch && Date.now() - this.lastTouch < 900) return; if (this.g) this.gMove(this.pos(e)); },
+onUp: () => { this.gEnd(); },
+onTouchStart: (e) => { this.sndInit(); this.lastTouch = Date.now(); this.gStart(this.pos(e.touches[0])); },
+onTouchMove: (e) => { this.lastTouch = Date.now(); this.gMove(this.pos(e.touches[0])); },
+onTouchEnd: () => { this.lastTouch = Date.now(); this.gEnd(); },
+skip: () => this.skip(),
+takeOff: () => this.journey(),
+close: () => this.setState({ phase: 'timeline' }),
+openCur: () => this.openClip(this.find(this.state.ti, this.state.x), this.state.ti),
+preTimeline: ph === 'intro' || ph === 'cruise' || ph === 'approach',
+onGround: ph === 'timeline' || ph === 'page',
+showHint: onTl && !st.moved,
+showPreview: pvOn && !(st.pan > 4),
+pvColor: ptr2 ? ptr2.color : '#FF6B2C', pvTrack: ptr2 ? ptr2.id + ' · ' + (ptr2.sub || '').toUpperCase() : '',
+pvTC: '00:00:' + String(Math.floor(((k6 + 0.5) / 6) * (cur ? cur.len : 0))).padStart(2, '0') + ':00',
+pvBg: ptr2 ? (cur.thumbs && cur.thumbs[k6] ? 'url(' + cur.thumbs[k6] + ')' : 'linear-gradient(' + (110 + k6 * 38) + 'deg, ' + ptr2.color + '55 0%, #0E1B2C ' + (45 + k6 * 6) + '%, ' + ptr2.color + '22 100%)') : 'none',
+pvFrame: '[THUMBNAIL ' + (k6 + 1) + '/6]', pvPct: Math.round(((k6 + 1) / 6) * 100),
+pvName: cur ? cur.name : '', pvKind: cur ? (kinds[cur.kind] || '') + ' · TAP AGAIN OR OPEN' : '',
+tilt: ph === 'approach' ? 7 : (ph === 'cruise' ? -2 + (st.pitch || 0) * (st.face || 1) : (ph === 'intro' ? (st.pitch || 0) * (st.face || 1) : 0)), tiltTrans: (ph === 'intro' || ph === 'cruise') && st.steered ? 'none' : 'transform 1.2s ease', touchClass: st.touched ? 'touch' : '',
+farX: -Math.round(((st.w || 0) * 0.066) % 4320),
+...this.towerVals(ph), ...((() => { this.twVidSync(ph === 'timeline' && !st.twOpen && (st.pan || 0) >= 100); return {}; })()),
+setTwVid: (el) => { if (!el || el === this.twVid) return; this.twVid = el; this.prepVid(el); el.addEventListener('ended', () => { if (this.twWant) { el.currentTime = 0; const p = el.play(); if (p && p.catch) p.catch(() => {}); } }); },
+setCamVid: (el) => { if (!el || el === this.camVid) return; this.camVid = el; this.prepVid(el); const go = () => { try { el.currentTime = 0.9; } catch (err) {} const p = el.play(); if (p && p.catch) p.catch(() => {}); }; if (el.readyState >= 1) go(); else el.addEventListener('loadedmetadata', go, { once: true }); }, twWave: ph === 'timeline' && !st.twOpen && (st.pan || 0) >= 100 ? 'wave' : '', doorCls: st.doorOpen ? 'open' : '',
+toggleDoor: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.sndInit(); const o = !this.state.doorOpen; this.setState({ doorOpen: o }); this.sfx(o ? 'door' : 'thunk'); },
+towerClick: () => { this.sndInit(); if (this.state.twOpen) { this.setState({ twOpen: false }); this.sfx('cut'); } else this.openTower(); }, toggleMute: () => { this.sndInit(); this.toggleMute(); }, muteLbl: st.mute ? 'SOUND OFF' : 'SOUND ON', ...this.trimVals(10, this.geom(ph === 'approach' ? 'timeline' : ph)), stopT: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
+cd3: st.cd === 3, cd2: st.cd === 2, cd1: st.cd === 1, cdGo: st.cd === 'GO',
+airClips: airClips, counters: counters, showCounter: ph === 'cruise' || ph === 'approach', showCatchHint: ph === 'cruise' && (st.now || 0) > 700 && (st.now || 0) < 4500,
+nameOp: ph === 'intro' ? 1 : 0, nameClass: ph === 'intro' ? 'namein' : '',
+pLeft: pLeft, pOp: 1, pTrans: pTrans,
+headX: Math.round(st.x * 10), stripX: Math.round(-vw * 10), stripTrans: st.smooth === false ? 'none' : 'transform .35s ease-out', headTrans: st.smooth === false ? 'none' : 'left .35s ease-out',
+tlTop: gg.top, tlH: gg.ruler + 4 * gg.rh, rulerH: gg.ruler, rowH: gg.rh, big: ph !== 'page', labelFont: ph === 'page' ? 9 : 12, clipFont: ph === 'page' ? 10 : 12, clipPad: ph === 'page' ? 3 : 12,
+tcShort: String(Math.floor(st.x / 60)).padStart(2, '0') + ':' + String(Math.floor(st.x % 60)).padStart(2, '0') + ':' + String(Math.floor((st.x % 1) * 25)).padStart(2, '0'),
+showBar: onTl, thumbPct: Math.round(Math.max(0, Math.min(89, st.x / 300 * 100 - 5.5))), viewLabel: Math.round(st.x) + 's / 300s',
+ticks: Array.from({ length: 31 }, (_, i) => i * 10).map((t) => ({ left: t * 10, h: t % 30 === 0 ? 20 : 8, label: t % 30 === 0 ? '0' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') : '' })),
+tracks: tracks.map((tr, ti) => ({
+id: tr.id, sub: tr.sub, color: tr.color,
+headBg: ti === st.ti && (ph === 'timeline' || ph === 'page') ? '#132233' : 'transparent',
+clips: tr.clips.map((c) => {
+const on = cur === c && ti === st.ti && (ph === 'timeline' || ph === 'page');
+const ck = ti + '-' + tr.clips.indexOf(c);
+const isNext = c.kind === 'next';
+const missed = airKeys[ck] && !caughtCk[ck];
+const caught = !!caughtCk[ck];
+return {
+name: (caught ? '✦ ' : '') + c.name, op: missed && !on ? 0.45 : 1,
+left: c.start * 10, w: c.len * 10, fg: isNext ? tr.color : '#F4F1EA',
+bg: isNext ? (on ? 'rgba(255,255,255,0.08)' : 'transparent') : (on ? tr.color : tr.bg),
+outline: isNext ? (on ? '3px dashed #FF6B2C' : '2px dashed ' + tr.color) : on ? '3px solid #FF6B2C' : (missed ? '1px dashed ' + tr.color : (caught ? '2px solid ' + tr.color : '0 solid transparent')),
+glow: on ? '0 0 18px rgba(255,107,44,0.5)' : (caught ? '0 0 12px ' + tr.color : 'none'),
+trimOk: (on || st.trimK === ti + ':' + tr.clips.indexOf(c)) && ph === 'timeline' && !isNext,
+trimL: (e) => this.trimArm(c, ti, 'L', e),
+trimR: (e) => this.trimArm(c, ti, 'R', e),
+hcls: st.trimK === ti + ':' + tr.clips.indexOf(c) ? 'armed' : '',
+click: () => {
+if (this.trimEnd && Date.now() - this.trimEnd < 350) return;
+const s = this.state;
+if (s.phase === 'page') { this.openClip(c, ti); return; }
+if (s.phase !== 'timeline') return;
+if (this.find(s.ti, s.x) === c && s.ti === ti && s.moved) { this.openClip(c, ti); return; }
+const cx = c.start + c.len / 2;
+this.setState({ ti: ti, x: cx, pan: 0, twOpen: false, moved: true, smooth: true, face: cx < s.x ? -1 : 1, tick: 0 });
+}
+};
+})
+})),
+...this.pageVals(o, tracks),
+planeClass: ph === 'intro' ? 'fly' : '',
+planeTrans: ptr, planeOp: 1,
+px: Math.round(px), py: Math.round(py), pw: W, ph: H,
+...this.camVals(ph, st, px, py, W, H),
+face: ph === 'approach' ? 1 : st.face,
+...this.planeVals(ph, st)
+};
+}
+}
+}
