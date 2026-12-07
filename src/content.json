@@ -150,11 +150,37 @@
           "body": "[ONE-LINE DESCRIPTION]"
         },
         {
-          "name": "[COMMERCIAL]",
+          "name": "A TATTOO OF A STORY",
           "start": 176,
           "len": 34,
           "kind": "video",
-          "body": "[ONE-LINE DESCRIPTION]"
+          "body": "Editing for A Tattoo of a Story, the digital course of Lior Rubin, one of Israel's leading hand-poke tattoo artists. 80 lessons, shaped from many hours of studio footage into a calm, clear learning flow, from the roots of the craft through technique to the finished piece. Below are a few short samples from the course.",
+          "video": "/media/tattoo/tattoo-1.mp4",
+          "image": "/media/tattoo/poster-1.jpg",
+          "videos": [
+            {
+              "video": "/media/tattoo/tattoo-1.mp4",
+              "image": "/media/tattoo/poster-1.jpg"
+            },
+            {
+              "video": "/media/tattoo/tattoo-2.mp4",
+              "image": "/media/tattoo/poster-2.jpg"
+            },
+            {
+              "video": "/media/tattoo/tattoo-3.mp4",
+              "image": "/media/tattoo/poster-3.jpg"
+            },
+            {
+              "video": "/media/tattoo/tattoo-4.mp4",
+              "image": "/media/tattoo/poster-4.jpg"
+            }
+          ],
+          "meta": {
+            "role": "Editor",
+            "client": "Lior Rubin",
+            "tools": "Adobe Premiere Pro",
+            "year": "2025"
+          }
         },
         {
           "name": "[SHOWREEL]",

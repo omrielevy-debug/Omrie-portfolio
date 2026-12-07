@@ -373,7 +373,7 @@ if (!c) return;
 this.sfx('open');
 if (this.panel) this.panel.scrollTop = 0;
 const cx = c.start + c.len / 2;
-this.setState({ pan: 0, twOpen: false, phase: 'page', open: Object.assign({ ti: ti }, c), ti: ti, x: cx, moved: true, smooth: true, sent: false, img: 1, face: cx < this.state.x ? -1 : 1 });
+this.setState({ pan: 0, twOpen: false, phase: 'page', open: Object.assign({ ti: ti }, c), ti: ti, x: cx, moved: true, smooth: true, sent: false, img: 1, vi: 0, face: cx < this.state.x ? -1 : 1 });
 }
 geom(ph) { return (ph || this.state.phase) === 'page' ? { top: 52, ruler: 18, rh: 28 } : { top: 432 + this.fdy(), ruler: 28, rh: 78 }; }
 gStart(p) {
@@ -456,7 +456,7 @@ pageLabel: o ? pages[o.kind] : '', pageTitle: o ? o.name : '', pageBody: o ? o.b
 pageColor: o ? tracks[o.ti].color : '#FF6B2C',
 isMedia: media, isVideo: kind === 'video' || kind === 'product', isDesign: kind === 'design',
 monTag: kind === 'design' ? 'STILLS' : 'PLAYBACK',
-monVideo: (o && o.video) || '', monImage: o && !o.video && o.image ? o.image : '', monPoster: (o && o.image) || '',
+monVideo: (o && o.videos && o.videos.length ? (o.videos[Math.min(st.vi || 0, o.videos.length - 1)].video || '') : ((o && o.video) || '')), monImage: o && !o.video && !(o.videos && o.videos.length) && o.image ? o.image : '', monPoster: (o && o.videos && o.videos.length ? (o.videos[Math.min(st.vi || 0, o.videos.length - 1)].image || o.image || '') : ((o && o.image) || '')), hasSamples: !!(o && o.videos && o.videos.length > 1), isVideoPlain: (kind === 'video' || kind === 'product') && !(o && o.videos && o.videos.length > 1), samples: (o && o.videos ? o.videos : []).map((v, i) => { const on = i === Math.min(st.vi || 0, o.videos.length - 1); const col = tracks[o.ti].color; return { n: i + 1, bg: on ? col : 'transparent', fg: on ? '#0E1B2C' : '#F4F1EA', bd: on ? col : '#3A506A', pick: () => { this.sfx('tick'); this.setState({ vi: i }); } }; }),
 monMedia: kind === 'design' ? '[PROJECT IMAGE ' + img + ']' : ((o && o.media) || '[PROJECT VIDEO]'),
 tcEnd: '[DURATION]', imgN: img,
 imgPrev: () => this.setState({ img: img > 1 ? img - 1 : 6 }),
