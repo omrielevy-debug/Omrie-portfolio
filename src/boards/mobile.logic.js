@@ -362,6 +362,18 @@ vH() { const v = (typeof window !== 'undefined' && window.__dcH) || 844; return 
 fdy() { return this.vH() - 844; }
 ly(y) { const d = this.fdy(); if (d >= 0) return y; const k = (448 + d) / 448; return Math.round(150 + (y - 150) * k); }
 flexVals() { const d = this.fdy(); return { fH: 844 + d, fFar: -78 + d, fMist1: 525 + d, fMist2: 655 + d, fGround: 735 + d, fBgTw: 598 + d, fTw: 384 + d, fHelp: 786 + d, fCd: 560 + Math.round(d * 0.35), fSheet: 660 + d, fPv: Math.min(1, Math.round((432 + d - 8 - 60) / 244 * 1000) / 1000) }; }
+skimRef(el) {
+if (!el || el === this.skimEl) return; this.skimEl = el;
+el.muted = true; el.defaultMuted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', '');
+el.addEventListener('seeked', () => { if (this.skimWant != null) this.skimSeek(); });
+el.addEventListener('loadedmetadata', () => this.skimSeek());
+}
+skimSeek() {
+const el = this.skimEl; if (!el || this.skimWant == null || !(el.duration > 0) || el.seeking) return;
+const t = Math.max(0, Math.min(el.duration - 0.05, this.skimWant * el.duration));
+if (Math.abs(el.currentTime - t) > 0.03) { try { el.currentTime = t; } catch (e) {} }
+}
+skimTo(f) { this.skimWant = f; this.skimSeek(); }
 pos(e) {
 if (!this.stage) return { mx: 0, my: 0 };
 const r = this.stage.getBoundingClientRect();
@@ -547,7 +559,8 @@ showPreview: pvOn && !(st.pan > 4),
 pvColor: ptr2 ? ptr2.color : '#FF6B2C', pvTrack: ptr2 ? ptr2.id + ' · ' + (ptr2.sub || '').toUpperCase() : '',
 pvTC: '00:00:' + String(Math.floor(((k6 + 0.5) / 6) * (cur ? cur.len : 0))).padStart(2, '0') + ':00',
 pvBg: ptr2 ? (cur.thumbs && cur.thumbs[k6] ? 'url(' + cur.thumbs[k6] + ')' : cur.image ? 'url(' + cur.image + ')' : 'linear-gradient(' + (110 + k6 * 38) + 'deg, ' + ptr2.color + '55 0%, #0E1B2C ' + (45 + k6 * 6) + '%, ' + ptr2.color + '22 100%)') : 'none',
-pvFrame: '[THUMBNAIL ' + (k6 + 1) + '/6]', pvPct: Math.round(((k6 + 1) / 6) * 100),
+pvFrame: cur && (cur.image || cur.preview || cur.video) ? '' : '[THUMBNAIL ' + (k6 + 1) + '/6]', pvPct: cur && (cur.preview || cur.video) ? Math.round(Math.max(0, Math.min(1, (st.x - cur.start) / cur.len)) * 100) : Math.round(((k6 + 1) / 6) * 100),
+pvVid: (() => { const v = cur ? (cur.preview || cur.video || '') : ''; if (v) this.skimTo(Math.max(0, Math.min(0.999, (st.x - cur.start) / cur.len))); return v; })(), skimRef: (el) => this.skimRef(el),
 pvName: cur ? cur.name : '', pvKind: cur ? (kinds[cur.kind] || '') + ' · TAP AGAIN OR OPEN' : '',
 tilt: ph === 'approach' ? 7 : (ph === 'cruise' ? -2 + (st.pitch || 0) * (st.face || 1) : (ph === 'intro' ? (st.pitch || 0) * (st.face || 1) : 0)), tiltTrans: (ph === 'intro' || ph === 'cruise') && st.steered ? 'none' : 'transform 1.2s ease', touchClass: st.touched ? 'touch' : '',
 farX: -Math.round(((st.w || 0) * 0.066) % 4320),

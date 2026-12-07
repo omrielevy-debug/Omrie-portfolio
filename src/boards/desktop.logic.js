@@ -516,9 +516,21 @@ if (st.phase === 'page' || (this.find(st.ti, st.x) === c && st.ti === ti)) { thi
 const cx = c.start + c.len / 2;
 this.setState({ ti: ti, x: cx, view: this.follow(cx), mode: 'key', moved: true, smooth: true, face: cx < st.x ? -1 : 1 });
 }
+skimRef(el) {
+if (!el || el === this.skimEl) return; this.skimEl = el;
+el.muted = true; el.defaultMuted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', '');
+el.addEventListener('seeked', () => { if (this.skimWant != null) this.skimSeek(); });
+el.addEventListener('loadedmetadata', () => this.skimSeek());
+}
+skimSeek() {
+const el = this.skimEl; if (!el || this.skimWant == null || !(el.duration > 0) || el.seeking) return;
+const t = Math.max(0, Math.min(el.duration - 0.05, this.skimWant * el.duration));
+if (Math.abs(el.currentTime - t) > 0.03) { try { el.currentTime = t; } catch (e) {} }
+}
+skimTo(f) { this.skimWant = f; this.skimSeek(); }
 scrubVals(ph, st, g, tracks, cur) {
 const on = ph === 'timeline' && st.mode === 'mouse' && !!cur && cur.kind !== 'next';
-if (!on) return { scrubOn: false, svLeft: 0, svTop: 0, svColor: '', svTrack: '', svTC: '', svBg: 'none', svName: '', svFrame: '', svPct: 0 };
+if (!on) return { scrubOn: false, svLeft: 0, svTop: 0, svColor: '', svTrack: '', svTC: '', svBg: 'none', svName: '', svFrame: '', svPct: 0, svVid: '', skimRef: (el) => this.skimRef(el) };
 const tr = tracks[st.ti];
 const f = Math.max(0, Math.min(0.999, (st.x - cur.start) / cur.len));
 const k = Math.floor(f * 6);
@@ -527,7 +539,7 @@ const tc = '00:00:' + String(Math.floor(sec)).padStart(2, '0') + ':' + String(Ma
 const ang = 110 + k * 38;
 const bg = cur.thumbs && cur.thumbs[k] ? 'url(' + cur.thumbs[k] + ')' : cur.image ? 'url(' + cur.image + ') center/cover no-repeat' : 'linear-gradient(' + ang + 'deg, ' + tr.color + '55 0%, #0E1B2C ' + (45 + k * 6) + '%, ' + tr.color + '22 100%)';
 const laneTop = g.top + g.ruler + st.ti * g.rh;
-return { scrubOn: true, svLeft: Math.round(Math.max(70, Math.min(1440 - 294, (st.mx || 0) - 112))), svTop: Math.round(g.top - 168), svColor: tr.color, svTrack: tr.id + ' · ' + (tr.sub || '').toUpperCase(), svTC: tc, svBg: bg, svName: cur.name, svFrame: '[THUMBNAIL ' + (k + 1) + '/6]', svPct: Math.round(f * 100) };
+return { scrubOn: true, svLeft: Math.round(Math.max(70, Math.min(1440 - 294, (st.mx || 0) - 112))), svTop: Math.round(g.top - 168), svColor: tr.color, svTrack: tr.id + ' · ' + (tr.sub || '').toUpperCase(), svTC: tc, svBg: bg, svName: (cur.image || cur.preview || cur.video) ? '' : cur.name, svFrame: (cur.image || cur.preview || cur.video) ? '' : '[THUMBNAIL ' + (k + 1) + '/6]', svPct: Math.round(f * 100), svVid: (() => { const v = cur.preview || cur.video || ''; if (v) this.skimTo(f); return v; })(), skimRef: (el) => this.skimRef(el) };
 }
 camVals(ph, st, px, py, W, H) {
 const on = ph === 'cruise' && st.cz;
