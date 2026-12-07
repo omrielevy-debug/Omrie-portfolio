@@ -111,11 +111,20 @@
       "thumb": "#5E8EAE",
       "clips": [
         {
-          "name": "[AI VIDEO]",
+          "name": "THE CAR KEEPS COMING BACK",
           "start": 0,
           "len": 24,
           "kind": "video",
-          "body": "[ONE-LINE DESCRIPTION]"
+          "body": "A personal AI film that started as an image in my head and was built up in layers. Once the visual texture was locked, I generated the shots I wanted to work with: the dance, the run, the car that keeps coming back. Something just out of reach. That feeling, and the way it lingers, is what I wanted to get across. This is an excerpt from the full piece.",
+          "video": "/media/car/car.mp4",
+          "image": "/media/car/poster.jpg",
+          "preview": "/media/car/preview.mp4",
+          "meta": {
+            "role": "Concept · AI generation · Edit",
+            "client": "Personal project",
+            "tools": "Higgsfield · Midjourney · Adobe Premiere Pro",
+            "year": "2026"
+          }
         },
         {
           "name": "SERGE: ONE OF A KIND",
