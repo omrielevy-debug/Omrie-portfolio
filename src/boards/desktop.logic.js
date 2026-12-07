@@ -67,7 +67,8 @@ return {
   isVideo: kind === 'video' || kind === 'product', isDesign: kind === 'design', isProduct: false, showMonitor: media,
   isContact: kind === 'contact',
   monTag: kind === 'design' ? 'STILLS' : 'PLAYBACK',
-  monMedia: kind === 'design' ? '[PROJECT IMAGE ' + img + ']' : ((o && o.media) || '[PROJECT VIDEO]'),
+  monVideo: (o && o.video) || '', monImage: o && !o.video && o.image ? o.image : '', monPoster: (o && o.image) || '',
+monMedia: kind === 'design' ? '[PROJECT IMAGE ' + img + ']' : ((o && o.media) || '[PROJECT VIDEO]'),
   tcEnd: '[DURATION]',
   imgN: img,
   imgDots: [1, 2, 3, 4, 5, 6].map((n) => ({ bg: n === img ? (o ? tracks[o.ti].color : '#FF6B2C') : '#22344A' })),
@@ -512,7 +513,7 @@ const k = Math.floor(f * 6);
 const sec = f * cur.len;
 const tc = '00:00:' + String(Math.floor(sec)).padStart(2, '0') + ':' + String(Math.floor((sec % 1) * 25)).padStart(2, '0');
 const ang = 110 + k * 38;
-const bg = cur.thumbs && cur.thumbs[k] ? 'url(' + cur.thumbs[k] + ')' : 'linear-gradient(' + ang + 'deg, ' + tr.color + '55 0%, #0E1B2C ' + (45 + k * 6) + '%, ' + tr.color + '22 100%)';
+const bg = cur.thumbs && cur.thumbs[k] ? 'url(' + cur.thumbs[k] + ')' : cur.image ? 'url(' + cur.image + ') center/cover no-repeat' : 'linear-gradient(' + ang + 'deg, ' + tr.color + '55 0%, #0E1B2C ' + (45 + k * 6) + '%, ' + tr.color + '22 100%)';
 const laneTop = g.top + g.ruler + st.ti * g.rh;
 return { scrubOn: true, svLeft: Math.round(Math.max(70, Math.min(1440 - 294, (st.mx || 0) - 112))), svTop: Math.round(g.top - 168), svColor: tr.color, svTrack: tr.id + ' · ' + (tr.sub || '').toUpperCase(), svTC: tc, svBg: bg, svName: cur.name, svFrame: '[THUMBNAIL ' + (k + 1) + '/6]', svPct: Math.round(f * 100) };
 }
@@ -538,6 +539,7 @@ this.lastFace = f;
 const pk = (ph === 'intro' || ph === 'cruise');
 return { pokeClass: st.poke ? (st.poke % 2 ? 'pokeA' : 'pokeB') : '', pokePE: pk ? 'auto' : 'none', pokeCur: pk ? 'pointer' : 'default', faceN: n, hW: n === 0 ? 1 : 0, hL: n === 1 ? 1 : 0, hO: n === 2 ? 1 : 0, bankClass: this.turned ? (f > 0 ? 'bankR' : 'bankL') : '' };
 }
+siteTexts() { return CONTENT.site; }
 renderVals() {
 const st = this.state;
 const ph = st.phase;
@@ -657,6 +659,7 @@ setTwVid: (el) => { if (!el || el === this.twVid) return; this.twVid = el; this.
 setCamVid: (el) => { if (!el || el === this.camVid) return; this.camVid = el; this.prepVid(el); const go = () => { try { el.currentTime = 0.9; } catch (err) {} const p = el.play(); if (p && p.catch) p.catch(() => {}); }; if (el.readyState >= 1) go(); else el.addEventListener('loadedmetadata', go, { once: true }); }, twWave: ph === 'timeline' && !st.twOpen && st.twHover ? 'wave' : '', doorCls: st.doorOpen ? 'open' : '',
 toggleDoor: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.sndInit(); const o = !this.state.doorOpen; this.setState({ doorOpen: o }); this.sfx(o ? 'door' : 'thunk'); },
 towerClick: () => { this.sndInit(); if (this.state.twOpen) { this.setState({ twOpen: false }); this.sfx('cut'); } else this.openTower(); }, toggleMute: () => { this.sndInit(); this.toggleMute(); }, muteLbl: st.mute ? 'SOUND OFF' : 'SOUND ON', ...this.trimVals(12, g),
+site: this.siteTexts(),
 cd3: st.cd === 3, cd2: st.cd === 2, cd1: st.cd === 1, cdGo: st.cd === 'GO',
 airClips: airClips, counters: counters, showCounter: ph === 'cruise' || ph === 'approach' || ph === 'timeline', showCatchHint: ph === 'cruise' && (st.now || 0) > 700 && (st.now || 0) < 4500,
 nameL: ph === 'intro' ? 120 : -1100, nameOp: ph === 'intro' ? 1 : 0, nameClass: ph === 'intro' ? 'namein' : '', needFocus: !st.focused,
@@ -677,7 +680,7 @@ const isNext = c.kind === 'next';
 const missed = airKeys[ck] && !caughtCk[ck];
 const caught = !!caughtCk[ck];
 return {
-name: (caught ? '✦ ' : '') + c.name, thumb: tr.thumb, op: missed && !on ? 0.4 : 1,
+name: (caught ? '✦ ' : '') + c.name, thumb: c.image ? 'url(' + c.image + ') center/cover no-repeat' : tr.thumb, op: missed && !on ? 0.4 : 1,
 left: c.start * 12, w: c.len * 12, audio: !!c.audio && big, video: !c.audio && !isNext && big, fg: isNext ? tr.color : '#F4F1EA',
 bg: isNext ? (on ? 'rgba(255,255,255,0.08)' : 'transparent') : (on ? tr.color : tr.bg),
 outline: isNext ? (on ? '3px dashed #FF6B2C' : '2px dashed ' + tr.color) : on ? '3px solid #FF6B2C' : (missed ? '1px dashed ' + tr.color : (caught ? '2px solid ' + tr.color : '0 solid transparent')),

@@ -445,6 +445,7 @@ pageLabel: o ? pages[o.kind] : '', pageTitle: o ? o.name : '', pageBody: o ? o.b
 pageColor: o ? tracks[o.ti].color : '#FF6B2C',
 isMedia: media, isVideo: kind === 'video' || kind === 'product', isDesign: kind === 'design',
 monTag: kind === 'design' ? 'STILLS' : 'PLAYBACK',
+monVideo: (o && o.video) || '', monImage: o && !o.video && o.image ? o.image : '', monPoster: (o && o.image) || '',
 monMedia: kind === 'design' ? '[PROJECT IMAGE ' + img + ']' : ((o && o.media) || '[PROJECT VIDEO]'),
 tcEnd: '[DURATION]', imgN: img,
 imgPrev: () => this.setState({ img: img > 1 ? img - 1 : 6 }),
@@ -461,6 +462,7 @@ hasCta: kind === 'about' || kind === 'contact', pageCta: ctas[kind] || '',
 sent: !!st.sent, notSent: !st.sent, send: () => this.setState({ sent: true })
 };
 }
+siteTexts() { return CONTENT.site; }
 renderVals() {
 const st = this.state;
 const ph = st.phase;
@@ -533,7 +535,7 @@ showHint: onTl && !st.moved,
 showPreview: pvOn && !(st.pan > 4),
 pvColor: ptr2 ? ptr2.color : '#FF6B2C', pvTrack: ptr2 ? ptr2.id + ' · ' + (ptr2.sub || '').toUpperCase() : '',
 pvTC: '00:00:' + String(Math.floor(((k6 + 0.5) / 6) * (cur ? cur.len : 0))).padStart(2, '0') + ':00',
-pvBg: ptr2 ? (cur.thumbs && cur.thumbs[k6] ? 'url(' + cur.thumbs[k6] + ')' : 'linear-gradient(' + (110 + k6 * 38) + 'deg, ' + ptr2.color + '55 0%, #0E1B2C ' + (45 + k6 * 6) + '%, ' + ptr2.color + '22 100%)') : 'none',
+pvBg: ptr2 ? (cur.thumbs && cur.thumbs[k6] ? 'url(' + cur.thumbs[k6] + ')' : cur.image ? 'url(' + cur.image + ')' : 'linear-gradient(' + (110 + k6 * 38) + 'deg, ' + ptr2.color + '55 0%, #0E1B2C ' + (45 + k6 * 6) + '%, ' + ptr2.color + '22 100%)') : 'none',
 pvFrame: '[THUMBNAIL ' + (k6 + 1) + '/6]', pvPct: Math.round(((k6 + 1) / 6) * 100),
 pvName: cur ? cur.name : '', pvKind: cur ? (kinds[cur.kind] || '') + ' · TAP AGAIN OR OPEN' : '',
 tilt: ph === 'approach' ? 7 : (ph === 'cruise' ? -2 + (st.pitch || 0) * (st.face || 1) : (ph === 'intro' ? (st.pitch || 0) * (st.face || 1) : 0)), tiltTrans: (ph === 'intro' || ph === 'cruise') && st.steered ? 'none' : 'transform 1.2s ease', touchClass: st.touched ? 'touch' : '',
@@ -543,6 +545,7 @@ setTwVid: (el) => { if (!el || el === this.twVid) return; this.twVid = el; this.
 setCamVid: (el) => { if (!el || el === this.camVid) return; this.camVid = el; this.prepVid(el); const go = () => { try { el.currentTime = 0.9; } catch (err) {} const p = el.play(); if (p && p.catch) p.catch(() => {}); }; if (el.readyState >= 1) go(); else el.addEventListener('loadedmetadata', go, { once: true }); }, twWave: ph === 'timeline' && !st.twOpen && (st.pan || 0) >= 100 ? 'wave' : '', doorCls: st.doorOpen ? 'open' : '',
 toggleDoor: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.sndInit(); const o = !this.state.doorOpen; this.setState({ doorOpen: o }); this.sfx(o ? 'door' : 'thunk'); },
 towerClick: () => { this.sndInit(); if (this.state.twOpen) { this.setState({ twOpen: false }); this.sfx('cut'); } else this.openTower(); }, toggleMute: () => { this.sndInit(); this.toggleMute(); }, muteLbl: st.mute ? 'SOUND OFF' : 'SOUND ON', ...this.trimVals(10, this.geom(ph === 'approach' ? 'timeline' : ph)), stopT: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
+site: this.siteTexts(),
 cd3: st.cd === 3, cd2: st.cd === 2, cd1: st.cd === 1, cdGo: st.cd === 'GO',
 airClips: airClips, counters: counters, showCounter: ph === 'cruise' || ph === 'approach', showCatchHint: ph === 'cruise' && (st.now || 0) > 700 && (st.now || 0) < 4500,
 nameOp: ph === 'intro' ? 1 : 0, nameClass: ph === 'intro' ? 'namein' : '',

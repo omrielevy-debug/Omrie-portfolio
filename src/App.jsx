@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Board } from './dc/runtime.jsx';
 import content from './content.js';
 import desktopTree from './boards/desktop.tree.json';
@@ -7,6 +7,8 @@ import desktopCss from './boards/desktop.css?raw';
 import mobileCss from './boards/mobile.css?raw';
 import makeDesktop from './boards/desktop.logic.js';
 import makeMobile from './boards/mobile.logic.js';
+
+const Admin = lazy(() => import('./admin/Admin.jsx'));
 
 const BOARDS = {
   desktop: { ...desktopTree, css: desktopCss, make: makeDesktop },
@@ -19,6 +21,13 @@ function pick() {
 }
 
 export default function App() {
+  if (window.location.pathname.startsWith('/admin')) {
+    return <Suspense fallback={null}><Admin /></Suspense>;
+  }
+  return <Site />;
+}
+
+function Site() {
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight, kind: pick() });
   useEffect(() => {
     const on = () => setSize({ w: window.innerWidth, h: window.innerHeight, kind: pick() });
