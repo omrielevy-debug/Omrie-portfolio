@@ -422,7 +422,7 @@ if (!busy || !this.state.twOpen) { clearInterval(this.twIv); this.twIv = null; }
 }
 crossZoom() {
 this.bc('zoom', true); this.sfx('whoosh', 0);
-this.czT = Date.now(); this.setState({ cz: 1 });
+this.czT = Date.now(); this.camT0 = null; this.setState({ cz: 1 });
 this.later(() => { this.czT = Date.now(); this.setState({ cz: 2 }); }, 3700);
 this.later(() => { this.setState({ cz: 0 }); this.sfx('whoosh', 1); }, 4950);
 }
@@ -546,13 +546,16 @@ const on = ph === 'cruise' && st.cz;
 const ox = px + W * 0.40, oy = py + H * 0.35;
 const hx = 720 / 2.2, hy = 450 / 2.2;
 const cx = Math.max(hx, Math.min(1440 - hx, ox)), cy = Math.max(hy + 20, Math.min(900 - hy + 20, oy));
-const ez = (k) => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 const tX = Math.round(2.2 * (720 - cx)), tY = Math.round(2.2 * (470 - cy));
-let z = 0;
-if (on) { const k = Math.min(1, (Date.now() - (this.czT || 0)) / 1200); z = st.cz === 1 ? ez(k) : 1 - ez(k); }
-if (on) { this.cfx = this.cfx == null ? tX : this.cfx + (tX - this.cfx) * 0.12; this.cfy = this.cfy == null ? tY : this.cfy + (tY - this.cfy) * 0.12; } else { this.cfx = null; this.cfy = null; }
-const camT = z > 0 ? 'translate(' + ((this.cfx || 0) * z).toFixed(1) + 'px,' + ((this.cfy || 0) * z).toFixed(1) + 'px) scale(' + (1 + (2.2 - 1) * z).toFixed(4) + ')' : 'none';
-return { camClass: on ? (st.cz === 1 ? 'czh1' : 'czh2') : '', camT: camT };
+const EASE = 'transform 1.2s cubic-bezier(.65,0,.35,1)';
+let camT = 'none', camTr = 'transform 0s';
+if (on && st.cz === 1) {
+  const el = Date.now() - (this.czT || 0);
+  if (el < 1250) { if (!this.camT0) this.camT0 = [tX, tY]; camT = 'translate(' + this.camT0[0] + 'px,' + this.camT0[1] + 'px) scale(2.2)'; camTr = EASE; }
+  else { camT = 'translate(' + tX + 'px,' + tY + 'px) scale(2.2)'; camTr = 'transform .5s ease-out'; }
+} else if (on) { camT = 'none'; camTr = EASE; this.camT0 = null; }
+else { this.camT0 = null; }
+return { camClass: on ? (st.cz === 1 ? 'czh1' : 'czh2') : '', camT: camT, camTr: camTr };
 }
 planeVals(ph, st) {
 let n;
