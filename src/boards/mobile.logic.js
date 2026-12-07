@@ -287,18 +287,19 @@ doTrim(mx, pxs) {
 const t = this.trim; if (!t) return;
 if (t.x0 == null) t.x0 = mx;
 const du = Math.round((mx - t.x0) / pxs * 25) / 25; const MIN = 5;
-if (t.edge === 'L') { const ns = Math.max(t.lo, Math.min(t.s0 + t.l0 - MIN, t.s0 + du)); t.c.start = ns; t.c.len = t.s0 + t.l0 - ns; }
+if (t.edge === 'M') { t.c.start = Math.max(t.lo, Math.min(t.hi - t.l0, t.s0 + du)); }
+else if (t.edge === 'L') { const ns = Math.max(t.lo, Math.min(t.s0 + t.l0 - MIN, t.s0 + du)); t.c.start = ns; t.c.len = t.s0 + t.l0 - ns; }
 else { const ne = Math.max(t.s0 + MIN, Math.min(t.hi, t.s0 + t.l0 + du)); t.c.len = ne - t.s0; }
-const sec = Math.round(t.c.len); if (sec !== t.lastS) { t.lastS = sec; this.sfx('tick'); }
+const sec = Math.round(t.edge === 'M' ? t.c.start : t.c.len); if (sec !== t.lastS) { t.lastS = sec; this.sfx('tick'); }
 this.setState({ trimTick: (this.state.trimTick || 0) + 1 });
 }
 trimDone() { this.trim = null; this.trimEnd = Date.now(); this.setState({ trimK: null }); }
 trimVals(pxs, g) {
 const t = this.trim;
 if (!t || !this.state.trimK) return { ttOn: false };
-const L = t.c.len; const fr = Math.round(L * 25); const ss = Math.floor(fr / 25);
+const L = t.edge === 'M' ? t.c.start : t.c.len; const fr = Math.round(L * 25); const ss = Math.floor(fr / 25);
 const tc = '00:' + String(Math.floor(ss / 60)).padStart(2, '0') + ':' + String(ss % 60).padStart(2, '0') + ':' + String(fr % 25).padStart(2, '0');
-const x = (t.edge === 'L' ? t.c.start : t.c.start + t.c.len) * pxs;
+const x = (t.edge === 'L' || t.edge === 'M' ? t.c.start : t.c.start + t.c.len) * pxs;
 return { ttOn: true, ttX: Math.round(x), ttY: g.ruler + t.ti * g.rh + 2, ttText: tc };
 }
 openTower() {
@@ -577,6 +578,7 @@ glow: on ? '0 0 18px rgba(255,107,44,0.5)' : (caught ? '0 0 12px ' + tr.color : 
 trimOk: (on || st.trimK === ti + ':' + tr.clips.indexOf(c)) && ph === 'timeline' && !isNext,
 trimL: (e) => this.trimArm(c, ti, 'L', e),
 trimR: (e) => this.trimArm(c, ti, 'R', e),
+moveArm: (e) => { if (isNext || (e && e.target && e.target.classList && e.target.classList.contains('mtrh'))) return; this.trimArm(c, ti, 'M', e); },
 hcls: st.trimK === ti + ':' + tr.clips.indexOf(c) ? 'armed' : '',
 click: () => {
 if (this.trimEnd && Date.now() - this.trimEnd < 350) return;

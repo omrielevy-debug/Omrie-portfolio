@@ -371,18 +371,19 @@ doTrim(mx, pxs) {
 const t = this.trim; if (!t) return;
 if (t.x0 == null) t.x0 = mx;
 const du = Math.round((mx - t.x0) / pxs * 25) / 25; const MIN = 5;
-if (t.edge === 'L') { const ns = Math.max(t.lo, Math.min(t.s0 + t.l0 - MIN, t.s0 + du)); t.c.start = ns; t.c.len = t.s0 + t.l0 - ns; }
+if (t.edge === 'M') { t.c.start = Math.max(t.lo, Math.min(t.hi - t.l0, t.s0 + du)); }
+else if (t.edge === 'L') { const ns = Math.max(t.lo, Math.min(t.s0 + t.l0 - MIN, t.s0 + du)); t.c.start = ns; t.c.len = t.s0 + t.l0 - ns; }
 else { const ne = Math.max(t.s0 + MIN, Math.min(t.hi, t.s0 + t.l0 + du)); t.c.len = ne - t.s0; }
-const sec = Math.round(t.c.len); if (sec !== t.lastS) { t.lastS = sec; this.sfx('tick'); }
+const sec = Math.round(t.edge === 'M' ? t.c.start : t.c.len); if (sec !== t.lastS) { t.lastS = sec; this.sfx('tick'); }
 this.setState({ trimTick: (this.state.trimTick || 0) + 1 });
 }
 trimDone() { this.trim = null; this.trimEnd = Date.now(); this.setState({ trimK: null }); }
 trimVals(pxs, g) {
 const t = this.trim;
 if (!t || !this.state.trimK) return { ttOn: false };
-const L = t.c.len; const fr = Math.round(L * 25); const ss = Math.floor(fr / 25);
+const L = t.edge === 'M' ? t.c.start : t.c.len; const fr = Math.round(L * 25); const ss = Math.floor(fr / 25);
 const tc = '00:' + String(Math.floor(ss / 60)).padStart(2, '0') + ':' + String(ss % 60).padStart(2, '0') + ':' + String(fr % 25).padStart(2, '0');
-const x = (t.edge === 'L' ? t.c.start : t.c.start + t.c.len) * pxs;
+const x = (t.edge === 'L' || t.edge === 'M' ? t.c.start : t.c.start + t.c.len) * pxs;
 return { ttOn: true, ttX: Math.round(x), ttY: g.ruler + t.ti * g.rh + 2, ttText: tc };
 }
 openTower() {
@@ -603,6 +604,7 @@ onFocusOut: () => this.setState({ focused: false }),
 onMove: (e) => {
 if (this.lastTouch && Date.now() - this.lastTouch < 900) return;
 if (this.trim) { this.doTrim(this.pos(e).mx, 12); return; }
+if (this.state.drag && this.state.drag.x0 != null) { const d0 = this.state.drag; const p0 = this.pos(e); const ddx = p0.mx - d0.x0, ddy = p0.my - d0.y0; if (Math.abs(ddx) > 6 && Math.abs(ddx) > Math.abs(ddy) && d0.clip.kind !== 'next') { this.setState({ drag: null }); this.trimStart(d0.clip, d0.ti, 'M', d0.x0); this.doTrim(p0.mx, 12); return; } }
 const ph2 = this.state.phase;
 if (ph2 !== 'timeline' && ph2 !== 'page') return;
 const p = this.pos(e);
@@ -696,7 +698,7 @@ if (s.phase === 'page' || (this.find(s.ti, s.x) === c && s.ti === ti)) { this.op
 const cx = c.start + c.len / 2;
 this.setState({ ti: ti, x: cx, view: this.follow(cx), mode: 'key', moved: true, smooth: true, face: cx < s.x ? -1 : 1 });
 },
-down: (e) => { if (this.lastTouch && Date.now() - this.lastTouch < 900) return; if (this.state.phase !== 'timeline') return; const p = this.pos(e); this.setState({ drag: { clip: c, ti: ti, y0: p.my, dy: 0, bg: tr.bg } }); }
+down: (e) => { if (this.lastTouch && Date.now() - this.lastTouch < 900) return; if (this.state.phase !== 'timeline') return; const p = this.pos(e); this.setState({ drag: { clip: c, ti: ti, x0: p.mx, y0: p.my, dy: 0, bg: tr.bg } }); }
 };
 })
 })),
