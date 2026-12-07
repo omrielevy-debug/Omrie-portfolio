@@ -421,8 +421,8 @@ if (!busy || !this.state.twOpen) { clearInterval(this.twIv); this.twIv = null; }
 }
 crossZoom() {
 this.bc('zoom', true); this.sfx('whoosh', 0);
-this.setState({ cz: 1 });
-this.later(() => this.setState({ cz: 2 }), 3700);
+this.czT = Date.now(); this.setState({ cz: 1 });
+this.later(() => { this.czT = Date.now(); this.setState({ cz: 2 }); }, 3700);
 this.later(() => { this.setState({ cz: 0 }); this.sfx('whoosh', 1); }, 4950);
 }
 skip() { this.clearT(); this.setState({ bc: null, pan: 0, shot: 0 }); this.keys = {}; this.svx = 0; this.svy = 0; this.approaching = true; this.setState({ cd: null }); this.setState({ phase: 'timeline', mode: 'key', view: 0, ti: 2, x: 4, touched: false }); }
@@ -523,7 +523,13 @@ const on = ph === 'cruise' && st.cz;
 const ox = px + W * 0.40, oy = py + H * 0.35;
 const hx = 720 / 2.2, hy = 450 / 2.2;
 const cx = Math.max(hx, Math.min(1440 - hx, ox)), cy = Math.max(hy + 20, Math.min(900 - hy + 20, oy));
-return { camClass: on ? (st.cz === 1 ? 'czin' : 'czout') : '', camTX: Math.round(2.2 * (720 - cx)), camTY: Math.round(2.2 * (470 - cy)) };
+const ez = (k) => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const tX = Math.round(2.2 * (720 - cx)), tY = Math.round(2.2 * (470 - cy));
+let z = 0;
+if (on) { const k = Math.min(1, (Date.now() - (this.czT || 0)) / 1200); z = st.cz === 1 ? ez(k) : 1 - ez(k); }
+if (on) { this.cfx = this.cfx == null ? tX : this.cfx + (tX - this.cfx) * 0.12; this.cfy = this.cfy == null ? tY : this.cfy + (tY - this.cfy) * 0.12; } else { this.cfx = null; this.cfy = null; }
+const camT = z > 0 ? 'translate(' + ((this.cfx || 0) * z).toFixed(1) + 'px,' + ((this.cfy || 0) * z).toFixed(1) + 'px) scale(' + (1 + (2.2 - 1) * z).toFixed(4) + ')' : 'none';
+return { camClass: on ? (st.cz === 1 ? 'czh1' : 'czh2') : '', camT: camT };
 }
 planeVals(ph, st) {
 let n;

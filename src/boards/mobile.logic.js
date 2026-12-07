@@ -255,8 +255,8 @@ if (st.shot === 2) { const e = Math.max(0, now - (this.shotT2 || now)); const fr
 const e = now - (this.shotT || now);
 const ox = 300, oy = 668 + this.fdy();
 const sx = st.sx || 0, sy = st.sy || 0;
-const tx = 40 + sx + 85, ty = 360 + sy + 45;
-const W = 170, H = 90; const bx = 40 + sx, by = 360 + sy;
+const tx = 40 + sx + 85, ty = this.ly(360) + sy + 45;
+const W = 170, H = 90; const bx = 40 + sx, by = this.ly(360) + sy;
 const tgt = Math.atan2(ty - oy, tx - ox) * 180 / Math.PI;
 const k = Math.max(0, Math.min(1, (e - 300) / 750)); const ek = 1 - Math.pow(1 - k, 3);
 const a = tgt + 38 * (1 - ek);
@@ -338,8 +338,8 @@ if (!busy || !this.state.twOpen) { clearInterval(this.twIv); this.twIv = null; }
 }
 crossZoom() {
 this.bc('zoom', true); this.sfx('whoosh', 0);
-this.setState({ cz: 1 });
-this.later(() => this.setState({ cz: 2 }), 3700);
+this.czT = Date.now(); this.setState({ cz: 1 });
+this.later(() => { this.czT = Date.now(); this.setState({ cz: 2 }); }, 3700);
 this.later(() => { this.setState({ cz: 0 }); this.sfx('whoosh', 1); }, 4950);
 }
 skip() { this.clearT(); this.approaching = true; this.setState({ bc: null, pan: 0, shot: 0, twOpen: false, cd: null, cz: 0, phase: 'timeline', view: 0, ti: 2, x: 6, touched: false }); }
@@ -413,7 +413,13 @@ const on = ph === 'cruise' && st.cz;
 const ox = px + W * 0.40, oy = py + H * 0.35;
 const hx = 195 / 2, hy = 422 / 2;
 const cx = Math.max(hx, Math.min(390 - hx, ox)), cy = Math.max(hy + 26, Math.min(this.vH() - hy, oy));
-return { camClass: on ? (st.cz === 1 ? 'czin' : 'czout') : '', camTX: Math.round(2 * (195 - cx)), camTY: Math.round(2 * (420 - cy)) };
+const ez = (k) => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const tX = Math.round(2 * (195 - cx)), tY = Math.round(2 * (420 - cy));
+let z = 0;
+if (on) { const k = Math.min(1, (Date.now() - (this.czT || 0)) / 1200); z = st.cz === 1 ? ez(k) : 1 - ez(k); }
+if (on) { this.cfx = this.cfx == null ? tX : this.cfx + (tX - this.cfx) * 0.12; this.cfy = this.cfy == null ? tY : this.cfy + (tY - this.cfy) * 0.12; } else { this.cfx = null; this.cfy = null; }
+const camT = z > 0 ? 'translate(' + ((this.cfx || 0) * z).toFixed(1) + 'px,' + ((this.cfy || 0) * z).toFixed(1) + 'px) scale(' + (1 + (2 - 1) * z).toFixed(4) + ')' : 'none';
+return { camClass: on ? (st.cz === 1 ? 'czh1' : 'czh2') : '', camT: camT };
 }
 planeVals(ph, st) {
 let n;

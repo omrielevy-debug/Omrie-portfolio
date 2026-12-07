@@ -25,7 +25,7 @@ body{margin:0}
 @keyframes wob1{0%{transform:rotate(3deg)}17%{transform:rotate(1.5deg)}34%{transform:rotate(-1.2deg)}50%{transform:rotate(-.6deg)}67%{transform:rotate(.3deg)}84%,100%{transform:rotate(0)}}
 @keyframes wob2{0%{transform:rotate(3deg)}17%{transform:rotate(1.5deg)}34%{transform:rotate(-1.2deg)}50%{transform:rotate(-.6deg)}67%{transform:rotate(.3deg)}84%,100%{transform:rotate(0)}}
 @property --tx{syntax:"<length>";inherits:false;initial-value:0px}@property --ty{syntax:"<length>";inherits:false;initial-value:0px}
-.czin{animation:czin 1.2s cubic-bezier(.65,0,.35,1) both,hand1 3.7s ease-in-out both}.czout{animation:czout 1.2s cubic-bezier(.65,0,.35,1) both,hand2 1.25s ease-in-out both}
+.czh1{animation:hand1 3.7s ease-in-out both}.czh2{animation:hand2 1.25s ease-in-out both}
 @keyframes czin{0%{transform:translate(0,0) scale(1)}100%{transform:translate(var(--tx),var(--ty)) scale(2.2)}}
 @keyframes czout{0%{transform:translate(var(--tx),var(--ty)) scale(2.2)}100%{transform:translate(0,0) scale(1)}}
 @keyframes hand1{0%{translate:0.0px 0.0px;rotate:0.00deg}9%{translate:2.7px -1.8px;rotate:0.27deg}20%{translate:-1.8px 2.7px;rotate:-0.18deg}31%{translate:3.6px 0.9px;rotate:0.36deg}43%{translate:-2.7px -2.7px;rotate:-0.27deg}55%{translate:1.8px 3.6px;rotate:0.18deg}67%{translate:-3.6px 0.0px;rotate:-0.36deg}79%{translate:2.7px -2.7px;rotate:0.27deg}90%{translate:-0.9px 1.8px;rotate:-0.09deg}100%{translate:1.8px -0.9px;rotate:0.18deg}}
