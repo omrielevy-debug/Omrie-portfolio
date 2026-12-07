@@ -514,7 +514,7 @@ const tc = '00:00:' + String(Math.floor(sec)).padStart(2, '0') + ':' + String(Ma
 const ang = 110 + k * 38;
 const bg = cur.thumbs && cur.thumbs[k] ? 'url(' + cur.thumbs[k] + ')' : 'linear-gradient(' + ang + 'deg, ' + tr.color + '55 0%, #0E1B2C ' + (45 + k * 6) + '%, ' + tr.color + '22 100%)';
 const laneTop = g.top + g.ruler + st.ti * g.rh;
-return { scrubOn: true, svLeft: Math.round(Math.max(70, Math.min(1440 - 294, (st.mx || 0) - 112))), svTop: Math.round(laneTop - 162), svColor: tr.color, svTrack: tr.id + ' · ' + (tr.sub || '').toUpperCase(), svTC: tc, svBg: bg, svName: cur.name, svFrame: '[THUMBNAIL ' + (k + 1) + '/6]', svPct: Math.round(f * 100) };
+return { scrubOn: true, svLeft: Math.round(Math.max(70, Math.min(1440 - 294, (st.mx || 0) - 112))), svTop: Math.round(g.top - 168), svColor: tr.color, svTrack: tr.id + ' · ' + (tr.sub || '').toUpperCase(), svTC: tc, svBg: bg, svName: cur.name, svFrame: '[THUMBNAIL ' + (k + 1) + '/6]', svPct: Math.round(f * 100) };
 }
 camVals(ph, st, px, py, W, H) {
 const on = ph === 'cruise' && st.cz;
