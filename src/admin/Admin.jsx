@@ -340,6 +340,7 @@ function GeneralTab({ site, onChange }) {
           <div className="k">{site.kicker}</div>
           <div className="n">{site.first}<br />{site.last}</div>
           <div className="t">{site.tagline}</div>
+          {site.subtitle ? <div className="s">{site.subtitle}</div> : null}
         </div>
         <label className="adm-field"><span className="adm-label">שורה מעל השם</span><input dir="auto" value={site.kicker} onChange={(e) => set('kicker', e.target.value)} /></label>
         <div className="adm-row2">
@@ -347,6 +348,7 @@ function GeneralTab({ site, onChange }) {
           <label className="adm-field"><span className="adm-label">שם משפחה</span><input dir="auto" value={site.last} onChange={(e) => set('last', e.target.value)} /></label>
         </div>
         <label className="adm-field"><span className="adm-label">שורת תיאור</span><input dir="auto" value={site.tagline} onChange={(e) => set('tagline', e.target.value)} /></label>
+        <label className="adm-field"><span className="adm-label">משפט הסבר מתחת לכותרת</span><textarea dir="auto" rows={2} value={site.subtitle || ''} onChange={(e) => set('subtitle', e.target.value)} /></label>
         <p className="adm-hint">פרטי יצירת הקשר נמצאים בתיאור של קליפי CONTACT בטיימליין.</p>
       </section>
     </div>

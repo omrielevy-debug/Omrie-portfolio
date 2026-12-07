@@ -481,7 +481,7 @@ const vw = Math.max(0, Math.min(300 - 31.8, st.x - 15.9));
 const headS = (st.x - vw) * 10;
 const keyPos = () => ({ x: 8 + 56 + headS - W / 2, y: lane(st.ti) + gg.rh / 2 - H * 0.95 });
 let px, py, ptr;
-if (ph === 'intro') { px = 130 + st.sx; py = 420 + st.sy; ptr = 'none'; }
+if (ph === 'intro') { px = 130 + st.sx; py = 465 + st.sy; ptr = 'none'; }
 else if (ph === 'cruise') { px = 40 + st.sx; py = this.ly(360) + st.sy; ptr = st.steered ? 'width 1.6s ease, height 1.6s ease' : 'left 2.4s ease-in-out, top 2.4s ease-in-out, width 1.6s ease, height 1.6s ease'; }
 else if (ph === 'approach') { const k = keyPos(); px = k.x; py = k.y; ptr = 'left 4s cubic-bezier(.45,.05,.35,1), top 4s cubic-bezier(.5,0,.3,1), width 3.6s ease, height 3.6s ease'; }
 else { const k = keyPos(); px = k.x; py = k.y; ptr = st.smooth === false ? 'top .3s ease-out, width .9s ease, height .9s ease' : 'left .35s ease-out, top .3s ease-out, width .9s ease, height .9s ease'; }
@@ -549,6 +549,7 @@ farX: -Math.round(((st.w || 0) * 0.066) % 4320),
 setTwVid: (el) => { if (!el || el === this.twVid) return; this.twVid = el; this.prepVid(el); el.addEventListener('ended', () => { if (this.twWant) { el.currentTime = 0; const p = el.play(); if (p && p.catch) p.catch(() => {}); } }); },
 setCamVid: (el) => { if (!el || el === this.camVid) return; this.camVid = el; this.prepVid(el); const go = () => { try { el.currentTime = 0.9; } catch (err) {} const p = el.play(); if (p && p.catch) p.catch(() => {}); }; if (el.readyState >= 1) go(); else el.addEventListener('loadedmetadata', go, { once: true }); }, twWave: ph === 'timeline' && !st.twOpen && (st.pan || 0) >= 100 ? 'wave' : '', doorCls: st.doorOpen ? 'open' : '',
 toggleDoor: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.sndInit(); const o = !this.state.doorOpen; this.setState({ doorOpen: o }); this.sfx(o ? 'door' : 'thunk'); },
+goContact: () => { this.sndInit(); const D = this.data(); let ci = -1, cc = null; D.forEach((t, i) => { if (!cc) { const k = t.clips.find((x) => /contact/i.test(x.name || '')); if (k) { cc = k; ci = i; } } }); if (!cc) return; const ph0 = this.state.phase; if (ph0 === 'timeline' || ph0 === 'page') this.openClip(cc, ci); else { this.skip(); setTimeout(() => this.openClip(cc, ci), 350); } },
 towerClick: () => { this.sndInit(); if (this.state.twOpen) { this.setState({ twOpen: false }); this.sfx('cut'); } else this.openTower(); }, toggleMute: () => { this.sndInit(); this.toggleMute(); }, muteLbl: st.mute ? 'SOUND OFF' : 'SOUND ON', ...this.trimVals(10, this.geom(ph === 'approach' ? 'timeline' : ph)), stopT: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
 site: this.siteTexts(),
 cd3: st.cd === 3, cd2: st.cd === 2, cd1: st.cd === 1, cdGo: st.cd === 'GO',

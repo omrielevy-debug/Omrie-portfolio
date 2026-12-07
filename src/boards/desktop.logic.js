@@ -293,7 +293,7 @@ const now = Date.now();
 const air = ph === 'intro' || ph === 'cruise' || ph === 'approach';
 let bcOn = false, bcText = '';
 if (air && st.bc) { const full = T.bc[st.bc.kind][st.bc.i] || ''; const el = now - st.bc.t0; bcOn = el < full.length * 28 + 3400; bcText = full.slice(0, Math.max(0, Math.floor(el / 28))); }
-const hot = ph === 'timeline' && !st.twOpen && (st.twHover || (st.pan || 0) >= 300);
+const hot = ph === 'timeline' && !st.twOpen && (st.twHover || (st.pan || 0) >= 300 || st.view >= 190);
 const log = (st.twLog || []).filter((m) => now >= m.t0).map((m) => {
 const full = this.twText(m); const v = m.who === 'v';
 const n = v ? full.length : Math.max(0, Math.floor((now - m.t0) / 28));
@@ -660,6 +660,7 @@ farX: -Math.round(((st.w || 0) * 0.066) % 4320), cityX: -Math.round(((st.w || 0)
 setTwVid: (el) => { if (!el || el === this.twVid) return; this.twVid = el; this.prepVid(el); el.addEventListener('ended', () => { if (this.twWant) { el.currentTime = 0; const p = el.play(); if (p && p.catch) p.catch(() => {}); } }); },
 setCamVid: (el) => { if (!el || el === this.camVid) return; this.camVid = el; this.prepVid(el); const go = () => { try { el.currentTime = 0.9; } catch (err) {} const p = el.play(); if (p && p.catch) p.catch(() => {}); }; if (el.readyState >= 1) go(); else el.addEventListener('loadedmetadata', go, { once: true }); }, twWave: ph === 'timeline' && !st.twOpen && st.twHover ? 'wave' : '', doorCls: st.doorOpen ? 'open' : '',
 toggleDoor: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.sndInit(); const o = !this.state.doorOpen; this.setState({ doorOpen: o }); this.sfx(o ? 'door' : 'thunk'); },
+goContact: () => { this.sndInit(); const D = this.data(); let ci = -1, cc = null; D.forEach((t, i) => { if (!cc) { const k = t.clips.find((x) => /contact/i.test(x.name || '')); if (k) { cc = k; ci = i; } } }); if (!cc) return; const ph0 = this.state.phase; if (ph0 === 'timeline' || ph0 === 'page') this.openClip(cc, ci); else { this.skip(); setTimeout(() => this.openClip(cc, ci), 350); } },
 towerClick: () => { this.sndInit(); if (this.state.twOpen) { this.setState({ twOpen: false }); this.sfx('cut'); } else this.openTower(); }, toggleMute: () => { this.sndInit(); this.toggleMute(); }, muteLbl: st.mute ? 'SOUND OFF' : 'SOUND ON', ...this.trimVals(12, g),
 site: this.siteTexts(),
 cd3: st.cd === 3, cd2: st.cd === 2, cd1: st.cd === 1, cdGo: st.cd === 'GO',
