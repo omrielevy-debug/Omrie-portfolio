@@ -127,14 +127,18 @@
           }
         },
         {
-          "name": "SERGE: ONE OF A KIND",
+          "name": "LOST IN BLOOM",
           "start": 26,
           "len": 30,
           "kind": "video",
-          "caseStudy": true,
-          "body": "Graphic packaging and chapter titles, in the \"authentication lab\" direction.",
+          "body": "An AI film that began with a simple urge: to work with a maze. I started building it as still images, and as the maze revealed itself, so did the idea that it should be made of flowers. If you're going to get lost, it might as well be somewhere gentle, a world that doesn't threaten. The woman and the man moving through it hint at a kind of utopia, a place where wandering is the point and every wrong turn still blooms. This is an excerpt from the full piece.",
+          "video": "/media/bloom/bloom.mp4",
+          "image": "/media/bloom/poster.jpg",
+          "preview": "/media/bloom/preview.mp4",
           "meta": {
-            "role": "Graphic packaging · chapter titles"
+            "role": "Concept · AI generation · Edit",
+            "tools": "Higgsfield · Midjourney · Adobe Premiere Pro",
+            "year": "2026"
           }
         },
         {
