@@ -82,11 +82,11 @@ const w = (st.w || 0) + v * dt;
 const now = tnow - (this.cruiseT || tnow);
 let changed = false; const newly = [];
 if (ph === 'cruise') {
-const W = 170, H = Math.round(W * 180 / 340); const px = 40 + st.sx, py = 360 + st.sy;
+const W = 170, H = Math.round(W * 180 / 340); const px = 40 + st.sx, py = this.ly(360) + st.sy;
 this.airSet().forEach((a) => {
 if (got[a.key]) return;
 const x = this.airX(a, w);
-if (x > -130 && x < 400 && x < px + W * 0.95 && x + 122 > px + W * 0.12 && a.y < py + H * 0.85 && a.y + 30 > py + H * 0.15) { got[a.key] = now; changed = true; newly.push(a); }
+if (x > -130 && x < 400 && x < px + W * 0.95 && x + 122 > px + W * 0.12 && this.ly(a.y) < py + H * 0.85 && this.ly(a.y) + 30 > py + H * 0.15) { got[a.key] = now; changed = true; newly.push(a); }
 });
 }
 const upd = { now: now, v: v, w: w };
@@ -209,7 +209,7 @@ const asked = st.twAsked || [];
 return {
 bcOn: bcOn, bcText: bcText, twDir: lang === 'he' ? 'rtl' : 'ltr', twTowerLbl: T.ui.tower, langBtn: lang === 'he' ? 'EN' : 'עב',
 toggleLang: () => this.setState({ lang: (this.state.lang || 'en') === 'he' ? 'en' : 'he' }),
-bcTop: ph === 'intro' ? 60 : (st.shot === 2 ? 700 : 92), ftOp: ph === 'intro' || ph === 'cruise' ? 1 : 0,
+bcTop: ph === 'intro' ? 60 : (st.shot === 2 ? 700 + this.fdy() : 92), ftOp: ph === 'intro' || ph === 'cruise' ? 1 : 0,
 towerOp: ph === 'timeline' && (st.x >= 285 || (st.pan || 0) > 0) ? 1 : 0, towerPE: ph === 'timeline' && (st.x >= 285 || (st.pan || 0) > 0) ? 'auto' : 'none', towerHot: hot ? 'hot' : '',
 towerLabel: hot ? T.ui.tap : '',
 ...this.shotVals(ph, st, now),
@@ -253,7 +253,7 @@ const out = { shotBeam: false, shotCam: false, lkOn: false };
 if (ph !== 'cruise' || !st.shot) return out;
 if (st.shot === 2) { const e = Math.max(0, now - (this.shotT2 || now)); const fr = Math.floor(e / 40); const ss = 12 + Math.floor(fr / 25); out.shotCam = true; out.camTC = '00:04:' + String(ss).padStart(2, '0') + ':' + String(fr % 25).padStart(2, '0'); return out; }
 const e = now - (this.shotT || now);
-const ox = 300, oy = 668;
+const ox = 300, oy = 668 + this.fdy();
 const sx = st.sx || 0, sy = st.sy || 0;
 const tx = 40 + sx + 85, ty = 360 + sy + 45;
 const W = 170, H = 90; const bx = 40 + sx, by = 360 + sy;
@@ -357,6 +357,10 @@ find(ti, x) {
 const tr = this.data()[ti];
 return tr ? (tr.clips.find((c) => x >= c.start && x <= c.start + c.len) || null) : null;
 }
+vH() { const v = (typeof window !== 'undefined' && window.__dcH) || 844; return Math.max(600, Math.min(1100, Math.round(v))); }
+fdy() { return this.vH() - 844; }
+ly(y) { const d = this.fdy(); if (d >= 0) return y; const k = (448 + d) / 448; return Math.round(150 + (y - 150) * k); }
+flexVals() { const d = this.fdy(); return { fH: 844 + d, fFar: -78 + d, fMist1: 525 + d, fMist2: 655 + d, fGround: 735 + d, fBgTw: 598 + d, fTw: 384 + d, fHelp: 786 + d, fCd: 560 + Math.round(d * 0.35), fSheet: 660 + d }; }
 pos(e) {
 if (!this.stage) return { mx: 0, my: 0 };
 const r = this.stage.getBoundingClientRect();
@@ -370,7 +374,7 @@ if (this.panel) this.panel.scrollTop = 0;
 const cx = c.start + c.len / 2;
 this.setState({ pan: 0, twOpen: false, phase: 'page', open: Object.assign({ ti: ti }, c), ti: ti, x: cx, moved: true, smooth: true, sent: false, img: 1, face: cx < this.state.x ? -1 : 1 });
 }
-geom(ph) { return (ph || this.state.phase) === 'page' ? { top: 52, ruler: 18, rh: 28 } : { top: 432, ruler: 28, rh: 78 }; }
+geom(ph) { return (ph || this.state.phase) === 'page' ? { top: 52, ruler: 18, rh: 28 } : { top: 432 + this.fdy(), ruler: 28, rh: 78 }; }
 gStart(p) {
 const st = this.state;
 if (this.trim) { this.g = { trim: true }; return; }
@@ -389,7 +393,7 @@ const dx = p.mx - g.x, dy = p.my - g.y;
 if (Math.abs(dx) + Math.abs(dy) > 6) g.moved = true;
 if (!g.moved) return;
 if (st.phase === 'intro' || st.phase === 'cruise') {
-const nsx = Math.max(-30, Math.min(190, g.sx + dx)), nsy = Math.max(-230, Math.min(270, g.sy + dy));
+const nsx = Math.max(-30, Math.min(190, g.sx + dx)), nsy = Math.max(this.ly(130) - this.ly(360), Math.min(this.ly(630) - this.ly(360), g.sy + dy));
 let f = st.face;
 if (this.anchor == null) this.anchor = nsx;
 if (f > 0) { if (nsx > this.anchor) this.anchor = nsx; else if (nsx < this.anchor - 40) { f = -1; this.anchor = nsx; } }
@@ -407,7 +411,7 @@ camVals(ph, st, px, py, W, H) {
 const on = ph === 'cruise' && st.cz;
 const ox = px + W * 0.40, oy = py + H * 0.35;
 const hx = 195 / 2, hy = 422 / 2;
-const cx = Math.max(hx, Math.min(390 - hx, ox)), cy = Math.max(hy + 26, Math.min(844 - hy, oy));
+const cx = Math.max(hx, Math.min(390 - hx, ox)), cy = Math.max(hy + 26, Math.min(this.vH() - hy, oy));
 return { camClass: on ? (st.cz === 1 ? 'czin' : 'czout') : '', camTX: Math.round(2 * (195 - cx)), camTY: Math.round(2 * (420 - cy)) };
 }
 planeVals(ph, st) {
@@ -440,7 +444,7 @@ const pages = { video: 'V1 · VIDEO / AI', design: 'V2 · DESIGN', product: 'BUI
 const ctas = { about: '▶ HEAR MY VOICE', contact: "LET'S TALK →" };
 return {
 setPanel: (el) => { this.panel = el; },
-pageTop: st.phase === 'page' ? 186 : 860,
+pageTop: st.phase === 'page' ? 186 : 860 + this.fdy(),
 pageLabel: o ? pages[o.kind] : '', pageTitle: o ? o.name : '', pageBody: o ? o.body : '',
 pageColor: o ? tracks[o.ti].color : '#FF6B2C',
 isMedia: media, isVideo: kind === 'video' || kind === 'product', isDesign: kind === 'design',
@@ -477,7 +481,7 @@ const headS = (st.x - vw) * 10;
 const keyPos = () => ({ x: 8 + 56 + headS - W / 2, y: lane(st.ti) + gg.rh / 2 - H * 0.95 });
 let px, py, ptr;
 if (ph === 'intro') { px = 130 + st.sx; py = 420 + st.sy; ptr = 'none'; }
-else if (ph === 'cruise') { px = 40 + st.sx; py = 360 + st.sy; ptr = st.steered ? 'width 1.6s ease, height 1.6s ease' : 'left 2.4s ease-in-out, top 2.4s ease-in-out, width 1.6s ease, height 1.6s ease'; }
+else if (ph === 'cruise') { px = 40 + st.sx; py = this.ly(360) + st.sy; ptr = st.steered ? 'width 1.6s ease, height 1.6s ease' : 'left 2.4s ease-in-out, top 2.4s ease-in-out, width 1.6s ease, height 1.6s ease'; }
 else if (ph === 'approach') { const k = keyPos(); px = k.x; py = k.y; ptr = 'left 4s cubic-bezier(.45,.05,.35,1), top 4s cubic-bezier(.5,0,.3,1), width 3.6s ease, height 3.6s ease'; }
 else { const k = keyPos(); px = k.x; py = k.y; ptr = st.smooth === false ? 'top .3s ease-out, width .9s ease, height .9s ease' : 'left .35s ease-out, top .3s ease-out, width .9s ease, height .9s ease'; }
 const air = ph === 'intro' || ph === 'cruise';
@@ -504,10 +508,10 @@ if (!this.missT) this.missT = {};
 if (!this.missT[a.key] && x + 122 < (ph === 'cruise' ? px + W * 0.12 : 120)) { this.missT[a.key] = t || 1; if (ph === 'cruise') setTimeout(() => { this.sfx('miss'); this.bc('miss'); }, 0); }
 if (this.missT[a.key]) {
 if (t - this.missT[a.key] > 800 || x < -140) return off;
-return { left: Math.round(x), top: a.y + 18, bg: tr.bg, color: tr.color, track: trackLabel[a.ti], name: c.name, op: 0, scale: 0.82, trans: 'top .7s ease-in, transform .7s ease-in, opacity .7s ease-in' };
+return { left: Math.round(x), top: this.ly(a.y) + 18, bg: tr.bg, color: tr.color, track: trackLabel[a.ti], name: c.name, op: 0, scale: 0.82, trans: 'top .7s ease-in, transform .7s ease-in, opacity .7s ease-in' };
 }
 if (x < -140 || x > 400) return off;
-return { left: Math.round(x), top: a.y, bg: tr.bg, color: tr.color, track: trackLabel[a.ti], name: c.name, op: 1, scale: 1, trans: 'none' };
+return { left: Math.round(x), top: this.ly(a.y), bg: tr.bg, color: tr.color, track: trackLabel[a.ti], name: c.name, op: 1, scale: 1, trans: 'none' };
 }) : [];
 const counters = [0, 1, 2].map((ti) => { const items = this.airSet().filter((a) => a.ti === ti); const t = st.now || 0; const flash = items.some((a) => gotMap[a.key] && t - gotMap[a.key] > 650 && t - gotMap[a.key] < 1100); return { label: trackLabel[ti], color: tracks[ti].color, total: items.length, got: items.filter((a) => gotMap[a.key] && t - gotMap[a.key] > 700).length, bg: flash ? tracks[ti].color + '55' : 'rgba(0,0,0,0.6)', scale: flash ? 1.12 : 1 }; });
 const o = st.open;
@@ -551,7 +555,7 @@ airClips: airClips, counters: counters, showCounter: ph === 'cruise' || ph === '
 nameOp: ph === 'intro' ? 1 : 0, nameClass: ph === 'intro' ? 'namein' : '',
 pLeft: pLeft, pOp: 1, pTrans: pTrans,
 headX: Math.round(st.x * 10), stripX: Math.round(-vw * 10), stripTrans: st.smooth === false ? 'none' : 'transform .35s ease-out', headTrans: st.smooth === false ? 'none' : 'left .35s ease-out',
-tlTop: gg.top, tlH: gg.ruler + 4 * gg.rh, rulerH: gg.ruler, rowH: gg.rh, big: ph !== 'page', labelFont: ph === 'page' ? 9 : 12, clipFont: ph === 'page' ? 10 : 12, clipPad: ph === 'page' ? 3 : 12,
+...this.flexVals(), tlTop: gg.top, tlH: gg.ruler + 4 * gg.rh, rulerH: gg.ruler, rowH: gg.rh, big: ph !== 'page', labelFont: ph === 'page' ? 9 : 12, clipFont: ph === 'page' ? 10 : 12, clipPad: ph === 'page' ? 3 : 12,
 tcShort: String(Math.floor(st.x / 60)).padStart(2, '0') + ':' + String(Math.floor(st.x % 60)).padStart(2, '0') + ':' + String(Math.floor((st.x % 1) * 25)).padStart(2, '0'),
 showBar: onTl, thumbPct: Math.round(Math.max(0, Math.min(89, st.x / 300 * 100 - 5.5))), viewLabel: Math.round(st.x) + 's / 300s',
 ticks: Array.from({ length: 31 }, (_, i) => i * 10).map((t) => ({ left: t * 10, h: t % 30 === 0 ? 20 : 8, label: t % 30 === 0 ? '0' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') : '' })),

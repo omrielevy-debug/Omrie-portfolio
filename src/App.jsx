@@ -34,13 +34,23 @@ function Site() {
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, []);
-  const b = BOARDS[size.kind];
-  const scale = Math.min(size.w / b.w, size.h / b.h);
+  const base = BOARDS[size.kind];
+  let b = base, scale = Math.min(size.w / base.w, size.h / base.h);
+  if (size.kind === 'mobile') {
+    // Fill the full width; the board's height follows the visible screen height.
+    scale = size.w / base.w;
+    let h = size.h / scale;
+    if (h < 600) { h = 600; scale = size.h / h; }
+    if (h > 1100) h = 1100;
+    h = Math.round(h);
+    window.__dcH = h;
+    b = { ...base, h };
+  }
   return (
     <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#03060C' }}>
       <div style={{ width: b.w * scale, height: b.h * scale, position: 'relative', flex: 'none' }}>
         <div style={{ width: b.w, height: b.h, transform: `scale(${scale})`, transformOrigin: '0 0', position: 'absolute', left: 0, top: 0 }}>
-          <Board key={size.kind} board={b} make={b.make} content={content} />
+          <Board key={size.kind} board={base} make={base.make} content={content} />
         </div>
       </div>
     </div>
