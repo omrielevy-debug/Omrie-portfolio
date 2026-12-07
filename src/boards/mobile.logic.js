@@ -119,9 +119,9 @@ this.setState({ got: {}, now: 0, v: 0.2, w: 0 });
 this.anchor = null;
 this.setState({ phase: 'intro', cd: null, steered: false, tsx: null, tsy: null, pitch: 0, sx: 0, sy: 0, view: 0, ti: 2, x: 6, moved: false, smooth: true, face: 1, touched: false, open: null });
 this.cruiseT = Date.now(); this.loop();
-this.later(() => this.bc('pre'), 900); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 3400); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 4000); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 4600);
-this.later(() => { this.anchor = null; this.setState({ phase: 'cruise', cd: 'GO', sx: 0, sy: 0, tsx: null, tsy: null, pitch: 0, steered: false, face: 1 }); this.cruiseT = Date.now(); this.w0 = this.state.w || 0; this.bc('go', true); this.sfx('go'); }, 5200);
-this.later(() => this.setState({ cd: null }), 5800);
+this.later(() => this.bc('pre'), 900); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 6400); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 7000); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 7600);
+this.later(() => { this.anchor = null; this.setState({ phase: 'cruise', cd: 'GO', sx: 0, sy: 0, tsx: null, tsy: null, pitch: 0, steered: false, face: 1 }); this.cruiseT = Date.now(); this.w0 = this.state.w || 0; this.bc('go', true); this.sfx('go'); }, 8200);
+this.later(() => this.setState({ cd: null }), 8800);
 this.approaching = false;
 this.czDone = false; this.shotDone = false; this.missT = {}; this.bcN = {}; this.bcLast = 0; this.setState({ cz: 0, bc: null, twOpen: false, pan: 0, shot: 0 });
 }
@@ -361,7 +361,7 @@ return tr ? (tr.clips.find((c) => x >= c.start && x <= c.start + c.len) || null)
 vH() { const v = (typeof window !== 'undefined' && window.__dcH) || 844; return Math.max(600, Math.min(1100, Math.round(v))); }
 fdy() { return this.vH() - 844; }
 ly(y) { const d = this.fdy(); if (d >= 0) return y; const k = (448 + d) / 448; return Math.round(150 + (y - 150) * k); }
-flexVals() { const d = this.fdy(); return { fH: 844 + d, fFar: -78 + d, fMist1: 525 + d, fMist2: 655 + d, fGround: 735 + d, fBgTw: 598 + d, fTw: 384 + d, fHelp: 786 + d, fCd: 560 + Math.round(d * 0.35), fSheet: 660 + d }; }
+flexVals() { const d = this.fdy(); return { fH: 844 + d, fFar: -78 + d, fMist1: 525 + d, fMist2: 655 + d, fGround: 735 + d, fBgTw: 598 + d, fTw: 384 + d, fHelp: 786 + d, fCd: 560 + Math.round(d * 0.35), fSheet: 660 + d, fPv: Math.min(1, Math.round((432 + d - 8 - 60) / 244 * 1000) / 1000) }; }
 pos(e) {
 if (!this.stage) return { mx: 0, my: 0 };
 const r = this.stage.getBoundingClientRect();

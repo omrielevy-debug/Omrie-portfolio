@@ -214,9 +214,9 @@ const reset = { steered: false, pitch: 0, step: 0, sx: 0, sy: 0, view: 0, ti: 2,
 let t0 = 0;
 if (fromAir) { this.setState(Object.assign({ phase: 'cruise' }, reset)); this.cruiseT = Date.now(); this.w0 = 0; this.loop(); }
 else { this.setState(Object.assign({ phase: 'intro', cd: null }, reset)); this.cruiseT = Date.now(); this.loop();
-this.later(() => this.bc('pre'), 900); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 3400); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 4000); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 4600);
-this.later(() => { this.keys = {}; this.svx = 0; this.svy = 0; this.setState({ phase: 'cruise', cd: 'GO', sx: 0, sy: 0, pitch: 0, steered: false, face: 1 }); this.cruiseT = Date.now(); this.w0 = this.state.w || 0; this.bc('go', true); this.sfx('go'); }, 5200);
-this.later(() => this.setState({ cd: null }), 5800); t0 = 5200; }
+this.later(() => this.bc('pre'), 900); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 6400); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 7000); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 7600);
+this.later(() => { this.keys = {}; this.svx = 0; this.svy = 0; this.setState({ phase: 'cruise', cd: 'GO', sx: 0, sy: 0, pitch: 0, steered: false, face: 1 }); this.cruiseT = Date.now(); this.w0 = this.state.w || 0; this.bc('go', true); this.sfx('go'); }, 8200);
+this.later(() => this.setState({ cd: null }), 8800); t0 = 8200; }
 this.approaching = false;
 this.czDone = false; this.shotDone = false; this.missT = {}; this.bcN = {}; this.bcLast = 0; this.setState({ cz: 0, bc: null, twOpen: false, pan: 0, shot: 0 });
 }
