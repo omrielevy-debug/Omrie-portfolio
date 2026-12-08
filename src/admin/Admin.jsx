@@ -348,6 +348,7 @@ function GeneralTab({ site, onChange }) {
           <label className="adm-field"><span className="adm-label">שם משפחה</span><input dir="auto" value={site.last} onChange={(e) => set('last', e.target.value)} /></label>
         </div>
         <label className="adm-field"><span className="adm-label">שורת תיאור</span><input dir="auto" value={site.tagline} onChange={(e) => set('tagline', e.target.value)} /></label>
+        <label className="adm-field"><span className="adm-label">קישור לאינסטגרם</span><input dir="ltr" value={site.instagram || ''} onChange={(e) => set('instagram', e.target.value)} /></label>
         <label className="adm-field"><span className="adm-label">משפט הסבר מתחת לכותרת</span><textarea dir="auto" rows={2} value={site.subtitle || ''} onChange={(e) => set('subtitle', e.target.value)} /></label>
         <p className="adm-hint">פרטי יצירת הקשר נמצאים בתיאור של קליפי CONTACT בטיימליין.</p>
       </section>
