@@ -194,12 +194,12 @@ playGreet() { if (this.greeted || !this.ac || this.state.mute) return; this.gree
 towerShot() {
 if (this.shotDone || this.approaching) return;
 this.shotDone = true; this.shotT = Date.now();
-this.setState({ shot: 1 }); this.sfx('beam');
-this.later(() => this.sfx('lock'), 1100);
-this.later(() => { this.shotT2 = Date.now(); this.setState({ shot: 2 }); this.sfx('cut'); this.sfx('rec'); this.bc('land', true); }, 2700);
-this.later(() => this.playGreet(), 2900);
-this.later(() => { this.setState({ shot: 3, w3: 0 }); this.sfx('cut'); this.sfx('whoosh', 1); this.later(() => this.setState({ w3: 1 }), 60); }, 4900);
-this.later(() => { this.setState({ shot: 0, w3: 0 }); this.sfx('cut'); this.startApproach(); }, 8900);
+this.setState({ shot: 3, w3: 0, wb: 0 }); this.sfx('whoosh', 1); this.later(() => this.setState({ w3: 1 }), 60);
+this.later(() => { this.setState({ wb: 1 }); this.sfx('beam'); this.later(() => this.setState({ wb: 2 }), 50); }, 2450);
+this.later(() => { this.setState({ wb: 3 }); this.sfx('lock'); }, 3600);
+this.later(() => { this.shotT2 = Date.now(); this.setState({ shot: 2, w3: 0, wb: 0 }); this.sfx('cut'); this.sfx('rec'); this.bc('land', true); }, 4700);
+this.later(() => this.playGreet(), 4900);
+this.later(() => { this.setState({ shot: 0 }); this.sfx('cut'); this.startApproach(); }, 6900);
 }
 startApproach() {
 if (this.approaching) return;
@@ -374,7 +374,8 @@ if (st.shot === 3) {
   out.wT = st.w3 ? 'translate(0px, 0px) scale(1)' : 'translate(' + (rcx - S * pcx).toFixed(1) + 'px, ' + (rcy - S * pcy).toFixed(1) + 'px) scale(' + S.toFixed(3) + ')';
   out.wTr = st.w3 ? 'transform 2.3s cubic-bezier(.55,0,.25,1)' : 'none';
   out.wPw = pw; out.wPh = ph2; out.wPl = Math.round(pcx - pw / 2); out.wPt = Math.round(pcy - ph2 / 2);
-  out.wBx = ox; out.wBy = oy; out.wBl = Math.round(Math.hypot(pcx - ox, pcy - oy)); out.wBa = (Math.atan2(pcy - oy, pcx - ox) * 180 / Math.PI).toFixed(2); out.wBh = BH; out.wBhh = BH / 2;
+  const la = Math.atan2(pcy - oy, pcx - ox) * 180 / Math.PI; const wb = st.wb || 0;
+  out.wBx = ox; out.wBy = oy; out.wBl = Math.round(Math.hypot(pcx - ox, pcy - oy)); out.wBa = (wb >= 2 ? la : la + 34).toFixed(2); out.wBeamOp = wb >= 1 ? 1 : 0; out.wBeamTr = wb === 2 ? 'transform 1.1s cubic-bezier(.3,1.25,.5,1)' : 'none'; out.wLkOp = wb >= 3 ? 1 : 0; out.wBh = BH; out.wBhh = BH / 2;
   out.wSx = pcx; out.wSy = pcy; out.wSd = SD; out.wSm = -SD / 2;
   return out;
 }
