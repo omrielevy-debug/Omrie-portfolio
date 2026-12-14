@@ -214,18 +214,20 @@ const reset = { steered: false, pitch: 0, step: 0, sx: 0, sy: 0, view: 0, ti: 2,
 let t0 = 0;
 if (fromAir) { this.setState(Object.assign({ phase: 'cruise' }, reset)); this.cruiseT = Date.now(); this.w0 = 0; this.loop(); }
 else { this.setState(Object.assign({ phase: 'intro', cd: null }, reset)); this.cruiseT = Date.now(); this.loop();
-this.later(() => this.bc('pre'), 900); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 6400); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 7000); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 7600);
-this.later(() => { this.keys = {}; this.svx = 0; this.svy = 0; this.setState({ phase: 'cruise', cd: 'GO', sx: 0, sy: 0, pitch: 0, steered: false, face: 1 }); this.cruiseT = Date.now(); this.w0 = this.state.w || 0; this.bc('go', true); this.sfx('go'); }, 8200);
-this.later(() => this.setState({ cd: null }), 8800); t0 = 8200; }
+this.launch = () => { this.launch = null; if (this.state.phase !== 'intro') return; this.setState({ needStart: false }); this.later(() => this.bc('pre', true), 300); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 7000); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 7600); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 8200);
+this.later(() => { this.keys = {}; this.svx = 0; this.svy = 0; this.setState({ phase: 'cruise', cd: 'GO', sx: 0, sy: 0, pitch: 0, steered: false, face: 1 }); this.cruiseT = Date.now(); this.w0 = this.state.w || 0; this.bc('go', true); this.sfx('go'); }, 8800);
+this.later(() => this.setState({ cd: null }), 9400); };
+if (this.ac) this.launch(); else this.setState({ needStart: true }); t0 = 8200; }
 this.approaching = false;
 this.czDone = false; this.shotDone = false; this.missT = {}; this.bcN = {}; this.bcLast = 0; this.setState({ cz: 0, bc: null, twOpen: false, pan: 0, shot: 0 });
 }
 sndInit() {
+if (this.launch && this.state.phase === 'intro') setTimeout(() => { if (this.launch) this.launch(); }, 0);
 if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
 const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null; if (!AC) return;
 let ac; try { ac = new AC(); } catch (err) { return; }
 this.ac = ac;
-const m = ac.createGain(); m.gain.value = this.state.mute ? 0 : 0.55; m.connect(ac.destination); this.master = m;
+const m = ac.createGain(); m.gain.value = this.state.mute ? 0 : 0.55; m.connect(ac.destination); this.master = m; setTimeout(() => this.preloadVoices(), 0);
 const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noiseBuf = b;
 const eg = ac.createGain(); eg.gain.value = 0;
 const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 2;
@@ -280,7 +282,7 @@ else if (k === 'thunk') { this.tone(120, 60, 0.18, 'triangle', 0.16); this.noise
 else if (k === 'open') this.noise(0.35, 'bandpass', 500, 2500, 0.14, 0, 0.9);
 } catch (err) {}
 }
-toggleMute() { const m = !this.state.mute; this.setState({ mute: m }); if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.55, this.ac.currentTime, 0.05); }
+toggleMute() { const m = !this.state.mute; this.setState({ mute: m }); if (m && this.vSrc) { try { this.vSrc.stop(); } catch (err) {} this.vSrc = null; } if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.55, this.ac.currentTime, 0.05); }
 twVidURL() { return '/assets/tower-band-6dc58b42a4.mp4'; }
 prepVid(el) { el.muted = true; el.defaultMuted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', ''); el.preload = 'auto'; if (!el.getAttribute('src')) el.src = this.twVidURL(); }
 twVidSync(want) { this.twWant = want; const el = this.twVid; if (!el) return; if (want && el.paused) { if (el.ended || (el.duration && el.currentTime >= el.duration - 0.05)) el.currentTime = 0; const p = el.play(); if (p && p.catch) p.catch(() => {}); } }
@@ -292,7 +294,7 @@ const T = this.twT()[lang];
 const now = Date.now();
 const air = ph === 'intro' || ph === 'cruise' || ph === 'approach';
 let bcOn = false, bcText = '';
-if (air && st.bc) { const full = T.bc[st.bc.kind][st.bc.i] || ''; const el = now - st.bc.t0; bcOn = el < full.length * 28 + 3400; bcText = full.slice(0, Math.max(0, Math.floor(el / 28))); }
+if (air && st.bc) { const full = T.bc[st.bc.kind][st.bc.i] || ''; const el = now - st.bc.t0; bcOn = el < Math.max(full.length * 28 + 3400, (st.bc.d || 0) * 1000 + 1600); bcText = full.slice(0, Math.max(0, Math.floor(el / 28))); }
 const hot = ph === 'timeline' && !st.twOpen && (st.twHover || (st.pan || 0) >= 300 || (this.vmax() - st.view) * this.pz() <= 120);
 const log = (st.twLog || []).filter((m) => now >= m.t0).map((m) => {
 const full = this.twText(m); const v = m.who === 'v';
@@ -315,19 +317,24 @@ twLog: log, twQOp: busy ? 0.45 : 1,
 twQs: T.qa.map((q, i) => ({ text: q[0], i: i, ask: () => this.twAsk(i) })).filter((q) => asked.indexOf(q.i) < 0)
 };
 }
+voiceFor(kind, i, T) { const V = (T.voice && T.voice[kind]); return V && V[i] && V[i].src ? V[i] : null; }
+loadVoice(src, cb) { if (!this.ac) return; if (!this.vBuf) this.vBuf = {}; if (!this.vLoad) this.vLoad = {}; if (this.vBuf[src]) { if (cb) cb(this.vBuf[src]); return; } if (this.vLoad[src]) { if (cb) this.vLoad[src].push(cb); return; } this.vLoad[src] = cb ? [cb] : []; fetch(src).then((r) => r.arrayBuffer()).then((ab) => new Promise((res, rej) => this.ac.decodeAudioData(ab, res, rej))).then((buf) => { this.vBuf[src] = buf; const q = this.vLoad[src] || []; this.vLoad[src] = null; q.forEach((fn) => fn(buf)); }).catch(() => { this.vLoad[src] = null; }); }
+preloadVoices() { const all = this.twT() || {}; Object.keys(all).forEach((lg) => { const T = all[lg] || {}; [T.voice, null].forEach((V) => { if (!V) return; Object.keys(V).forEach((k) => (V[k] || []).forEach((v) => { if (v && v.src) this.loadVoice(v.src); })); }); }); }
+playVoice(src, delay, tok) { const ac = this.ac; if (!ac || this.state.mute) return; if (this.vSrc) { try { this.vSrc.stop(); } catch (err) {} this.vSrc = null; } this.loadVoice(src, (buf) => { if (this.state.mute || !this.state.bc || this.state.bc.t0 !== tok) return; if (this.vSrc) { try { this.vSrc.stop(); } catch (err) {} } const sn = ac.createBufferSource(); sn.buffer = buf; const g = ac.createGain(); g.gain.value = 1.6; sn.connect(g); g.connect(this.master); sn.start(ac.currentTime + (delay || 0)); this.vSrc = sn; }); }
 bc(kind, force) {
 const now = Date.now();
 const ph = this.state.phase;
 if (ph !== 'intro' && ph !== 'cruise' && ph !== 'approach') return;
 const cur = this.state.bc;
 const T = this.twT()[this.state.lang || 'en'];
-if (!force && cur) { const L = (T.bc[cur.kind][cur.i] || '').length; if (now - cur.t0 < L * 28 + 1800) return; }
+if (!force && cur) { const L = (T.bc[cur.kind][cur.i] || '').length; if (now - cur.t0 < Math.max(L * 28 + 1800, (cur.d || 0) * 1000 + 600)) return; }
 if (!force && this.bcLast && now - this.bcLast < 3200) return;
 if (!this.bcN) this.bcN = {};
 const n = this.bcN[kind] || 0; this.bcN[kind] = n + 1;
 this.bcLast = now;
-this.setState({ bc: { kind: kind, i: n % T.bc[kind].length, t0: now } });
-this.sfx('radio'); this.sfx('roger', (T.bc[kind][n % T.bc[kind].length] || '').length * 0.028 + 0.25);
+const bi = n % T.bc[kind].length; const vv = this.voiceFor(kind, bi, T);
+this.setState({ bc: { kind: kind, i: bi, t0: now, d: vv ? vv.d : 0 } });
+this.sfx('radio'); if (vv) this.playVoice(vv.src, 0.16, now); this.sfx('roger', vv ? vv.d + 0.3 : (T.bc[kind][bi] || '').length * 0.028 + 0.25);
 }
 panBy(d, smooth) {
 const st = this.state;
@@ -695,7 +702,7 @@ toggleDoor: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.sndIn
 goContact: () => { this.sndInit(); const D = this.data(); let ci = -1, cc = null; D.forEach((t, i) => { if (!cc) { const k = t.clips.find((x) => /contact/i.test(x.name || '')); if (k) { cc = k; ci = i; } } }); if (!cc) return; const ph0 = this.state.phase; if (ph0 === 'timeline' || ph0 === 'page') this.openClip(cc, ci); else { this.skip(); setTimeout(() => this.openClip(cc, ci), 350); } },
 towerClick: () => { this.sndInit(); if (this.state.twOpen) { this.setState({ twOpen: false }); this.sfx('cut'); } else this.openTower(); }, toggleMute: () => { this.sndInit(); this.toggleMute(); }, muteLbl: st.mute ? 'SOUND OFF' : 'SOUND ON', ...this.trimVals(this.pz(), g),
 site: this.siteTexts(),
-cd3: st.cd === 3, cd2: st.cd === 2, cd1: st.cd === 1, cdGo: st.cd === 'GO',
+needStart: !!st.needStart && st.phase === 'intro', startEngine: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.sndInit(); }, cd3: st.cd === 3, cd2: st.cd === 2, cd1: st.cd === 1, cdGo: st.cd === 'GO',
 airClips: airClips, counters: counters, showCounter: ph === 'cruise' || ph === 'approach' || ph === 'timeline', showCatchHint: ph === 'cruise' && (st.now || 0) > 700 && (st.now || 0) < 4500,
 nameL: ph === 'intro' ? 120 : -1100, nameOp: ph === 'intro' ? 1 : 0, nameClass: ph === 'intro' ? 'namein' : '', needFocus: !st.focused,
 big: big,

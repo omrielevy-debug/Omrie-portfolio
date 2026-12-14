@@ -268,36 +268,36 @@
     "en": {
       "bc": {
         "pre": [
-          "[PRE-TAKEOFF LINE]"
+          "Tower to OMR-01. Stand by for takeoff. Or hit View My Work to skip straight to the timeline."
         ],
         "go": [
-          "[TAKEOFF LINE]"
+          "OMR-01, cleared for takeoff. Clips in the air. Click the screen, steer with the arrows, and fly into them."
         ],
         "first": [
-          "[FIRST CATCH LINE]"
+          "Nice catch. That one just landed on your timeline."
         ],
         "build": [
-          "[BUILD CATCH LINE]"
+          "Build clip secured."
         ],
         "design": [
-          "[DESIGN CATCH LINE]"
+          "Design clip on board."
         ],
         "video": [
-          "[VIDEO CATCH LINE]"
+          "Video clip caught. Copy that."
         ],
         "miss": [
-          "[MISSED CLIP LINE]"
+          "Missed that one. More traffic ahead."
         ],
         "zoom": [
-          "[ZOOM LINE]"
+          "Eyes on you, OMR-01. Hold steady."
         ],
         "idle": [
-          "[IDLE LINE 1]",
-          "[IDLE LINE 2]",
-          "[IDLE LINE 3]"
+          "OMR-01, you're flying empty. Steer into the clips.",
+          "Tower here. Those clips won't catch themselves.",
+          "Still with me, OMR-01? Grab a clip. Any clip."
         ],
         "land": [
-          "[LANDING LINE]"
+          "Touchdown. Welcome to the timeline. Click a clip to fly over it, click again to open it."
         ]
       },
       "greet": "[TOWER GREETING]",
@@ -333,6 +333,98 @@
         "ask": "ASK THE TOWER",
         "close": "CLOSE",
         "done": "[ALL QUESTIONS ANSWERED LINE]"
+      },
+      "bcM": {
+        "go": [
+          "OMR-01, cleared for takeoff. Clips in the air. Drag anywhere to fly, and fly into them."
+        ],
+        "land": [
+          "Touchdown. Welcome to the timeline. Tap a clip to fly over it, tap again to open it."
+        ]
+      },
+      "voice": {
+        "pre": [
+          {
+            "src": "/media/tower/en/pre.mp3",
+            "d": 7.2
+          }
+        ],
+        "go": [
+          {
+            "src": "/media/tower/en/go-desktop.mp3",
+            "d": 6.52
+          }
+        ],
+        "first": [
+          {
+            "src": "/media/tower/en/first.mp3",
+            "d": 2.81
+          }
+        ],
+        "build": [
+          {
+            "src": "/media/tower/en/build.mp3",
+            "d": 1.13
+          }
+        ],
+        "design": [
+          {
+            "src": "/media/tower/en/design.mp3",
+            "d": 1.25
+          }
+        ],
+        "video": [
+          {
+            "src": "/media/tower/en/video.mp3",
+            "d": 1.88
+          }
+        ],
+        "miss": [
+          {
+            "src": "/media/tower/en/miss.mp3",
+            "d": 2.19
+          }
+        ],
+        "zoom": [
+          {
+            "src": "/media/tower/en/zoom.mp3",
+            "d": 2.71
+          }
+        ],
+        "idle": [
+          {
+            "src": "/media/tower/en/idle-1.mp3",
+            "d": 3.54
+          },
+          {
+            "src": "/media/tower/en/idle-2.mp3",
+            "d": 2.47
+          },
+          {
+            "src": "/media/tower/en/idle-3.mp3",
+            "d": 3.24
+          }
+        ],
+        "land": [
+          {
+            "src": "/media/tower/en/land-desktop.mp3",
+            "d": 5.43
+          }
+        ]
+      },
+      "voiceM": {
+        "go": [
+          {
+            "src": "/media/tower/en/go-mobile.mp3",
+            "d": 5.88
+          }
+        ],
+        "land": [
+          {
+            "src": "/media/tower/en/land-mobile.mp3",
+            "d": 5.15
+          }
+        ]
       }
     },
     "he": {

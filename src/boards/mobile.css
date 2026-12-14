@@ -1,5 +1,7 @@
 
 body{margin:0}
+@keyframes startpulse{0%,100%{transform:scale(1);box-shadow:0 0 18px rgba(255,107,44,.45)}50%{transform:scale(1.05);box-shadow:0 0 34px rgba(255,107,44,.8)}}
+.startpulse{animation:startpulse 1.6s ease-in-out infinite}
 @keyframes flyin{0%{transform:translate(-560px,140px) rotate(-6deg);animation-timing-function:cubic-bezier(.22,.61,.36,1)}72%{transform:translate(18px,-5px) rotate(1.5deg);animation-timing-function:cubic-bezier(.45,0,.55,1)}100%{transform:translate(0,0) rotate(0)}}
 @keyframes bob{0%,100%{margin-top:0}50%{margin-top:-8px}}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
@@ -100,4 +102,6 @@ body{margin:0}
 .mtrh.armed{width:30px;filter:brightness(1.5) drop-shadow(0 0 8px rgba(255,107,44,.9))}
 .sheet{scrollbar-width:none}.sheet::-webkit-scrollbar{display:none}
 .pv{animation:pvin .35s ease-out both}
+@keyframes startpulse{0%,100%{transform:scale(1);box-shadow:0 0 18px rgba(255,107,44,.45)}50%{transform:scale(1.05);box-shadow:0 0 34px rgba(255,107,44,.8)}}
+.startpulse{animation:startpulse 1.6s ease-in-out infinite}
 @keyframes pvin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
