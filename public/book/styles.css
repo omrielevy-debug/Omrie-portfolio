@@ -1,0 +1,371 @@
+/* ==========================================================================
+   עמק הפלאים — Design tokens
+   Palette drawn from the book's own photography: warm golden-hour light
+   glowing out of a dark room. Black stage, single warm amber/gold accent.
+   ========================================================================== */
+
+:root {
+  --bg: #060504;
+  --bg-vignette: #0d0a06;
+  --gold-1: #ffd27a;
+  --gold-2: #f5a623;
+  --gold-3: #e8752c;
+  --cream: #f6e9cf;
+  --cream-dim: rgba(246, 233, 207, 0.55);
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --shadow-warm: rgba(232, 117, 44, 0.35);
+
+  --font-ui: 'Rubik', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --transition-page: 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  --transition-fast: 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-page: 1ms linear;
+    --transition-fast: 1ms linear;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-ui);
+}
+
+/* ==========================================================================
+   Stage
+   ========================================================================== */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% 45%, var(--bg-vignette) 0%, var(--bg) 65%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Media area
+   ========================================================================== */
+
+.media-area {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  place-items: center;
+  padding-top: clamp(60px, 8vh, 84px);
+  padding-bottom: clamp(8px, 2vh, 24px);
+  padding-left: clamp(44px, 6vw, 84px);
+  padding-right: clamp(44px, 6vw, 84px);
+}
+
+/* All pages (including preloaded, not-yet-visible ones) share the same
+   grid cell so hidden pages never push the visible one off-center. */
+.media-area img,
+.media-area video {
+  grid-area: 1 / 1;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 30px 80px -20px rgba(0, 0, 0, 0.8),
+    0 0 120px -40px var(--shadow-warm);
+  background: #000;
+  opacity: 0;
+  transform: scale(0.985);
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity var(--transition-page), transform var(--transition-page);
+}
+
+.media-area img.is-active,
+.media-area video.is-active {
+  opacity: 1;
+  transform: scale(1);
+  z-index: 2;
+  pointer-events: auto;
+}
+
+/* Elements mid-transition-out */
+.media-area img.is-leaving,
+.media-area video.is-leaving {
+  opacity: 0;
+  transform: scale(1.015);
+  z-index: 1;
+}
+
+/* ==========================================================================
+   Book title
+   ========================================================================== */
+
+.book-title {
+  position: absolute;
+  top: max(20px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: clamp(15px, 2.2vw, 21px);
+  letter-spacing: 0.02em;
+  color: var(--gold-1);
+  text-shadow: 0 0 18px rgba(245, 166, 35, 0.45), 0 1px 2px rgba(0, 0, 0, 0.6);
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Page counter
+   ========================================================================== */
+
+.page-counter {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  left: max(18px, env(safe-area-inset-left));
+  z-index: 20;
+  padding: 7px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--cream);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  user-select: none;
+  transition: opacity var(--transition-fast);
+}
+
+/* ==========================================================================
+   Play button (video pages)
+   ========================================================================== */
+
+.play-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 15;
+  width: clamp(64px, 11vw, 92px);
+  height: clamp(64px, 11vw, 92px);
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.play-btn[hidden] { display: none; }
+
+.play-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--gold-1), var(--gold-2) 55%, var(--gold-3) 100%);
+  box-shadow: 0 8px 30px -4px var(--shadow-warm);
+}
+
+.play-btn__glow {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(245, 166, 35, 0.55);
+  animation: pulse-ring 2.4s ease-out infinite;
+}
+
+@keyframes pulse-ring {
+  0%   { transform: scale(0.82); opacity: 0.9; }
+  70%  { transform: scale(1.18); opacity: 0; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-btn__glow { animation: none; opacity: 0.35; }
+}
+
+.play-btn__icon {
+  position: relative;
+  width: 42%;
+  height: 42%;
+  fill: #1a1206;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.15));
+}
+
+.play-btn:hover::before { filter: brightness(1.08); }
+.play-btn:active { transform: translate(-50%, -50%) scale(0.94); }
+.play-btn:focus-visible {
+  outline: 3px solid var(--gold-1);
+  outline-offset: 6px;
+  border-radius: 50%;
+}
+
+/* ==========================================================================
+   Navigation arrows
+   ========================================================================== */
+
+.nav-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  width: clamp(34px, 4.5vw, 42px);
+  height: clamp(34px, 4.5vw, 42px);
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--cream-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast), transform var(--transition-fast),
+              opacity var(--transition-fast);
+}
+
+.nav-arrow svg { width: 46%; height: 46%; }
+
+.nav-arrow--left  { left: max(10px, env(safe-area-inset-left)); }
+.nav-arrow--right { right: max(10px, env(safe-area-inset-right)); }
+
+.nav-arrow:hover {
+  background: rgba(245, 166, 35, 0.14);
+  border-color: rgba(245, 166, 35, 0.5);
+  color: var(--gold-1);
+}
+
+.nav-arrow:active { transform: translateY(-50%) scale(0.92); }
+
+.nav-arrow:focus-visible {
+  outline: 2px solid var(--gold-1);
+  outline-offset: 3px;
+}
+
+.nav-arrow:disabled,
+.nav-arrow[data-disabled="true"] {
+  opacity: 0.22;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Small screens
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  .media-area { padding: 8px 30px; }
+  .page-counter { font-size: 13px; padding: 6px 13px; }
+  .nav-arrow {
+    width: 24px;
+    height: 24px;
+  }
+  .nav-arrow--left  { left: 4px; }
+  .nav-arrow--right { right: 4px; }
+  .nav-arrow svg { width: 50%; height: 50%; }
+}
+
+/* Phone in landscape: short viewport height is the constraint, not width.
+   Shrink vertical chrome so the media gets maximum room and nothing
+   overlaps the (short) edges. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .media-area {
+    padding: 8px clamp(56px, 9vw, 90px);
+  }
+  .page-counter {
+    top: 8px;
+    left: 10px;
+    font-size: 12px;
+    padding: 5px 12px;
+  }
+  .book-title {
+    top: 8px;
+    font-size: 13px;
+  }
+  .nav-arrow {
+    width: 30px;
+    height: 30px;
+  }
+  .nav-arrow--left  { left: 6px; }
+  .nav-arrow--right { right: 6px; }
+  .play-btn {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+/* Very short landscape (e.g. small phones) — trim further */
+@media (orientation: landscape) and (max-height: 380px) {
+  .media-area { padding: 6px clamp(48px, 8vw, 72px); }
+  .page-counter { font-size: 11px; padding: 4px 10px; }
+  .book-title { font-size: 11px; top: 6px; }
+}
+
+/* A finished clip is frozen on its last frame; tapping it replays */
+.media-area video.is-ended { cursor: pointer; }
+
+/* Zoom */
+.stage { touch-action: none; }
+.media-area img, .media-area video { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+.media-area .is-zoomed { cursor: grab; }
+.media-area .is-zoomed:active { cursor: grabbing; }
+
+/* ==========================================================================
+   Embedded in the portfolio (opened with ?embed=1):
+   the same glass arrows, a little more visible. The book opened
+   directly is unchanged.
+   ========================================================================== */
+
+html.embed .nav-arrow {
+  width: 44px;
+  height: 44px;
+  background: rgba(10, 8, 5, 0.55);
+  border: 1.5px solid rgba(246, 233, 207, 0.8);
+  color: var(--cream);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+html.embed .nav-arrow svg path { stroke-width: 4.5; }
+html.embed .nav-arrow--left  { left: 10px; }
+html.embed .nav-arrow--right { right: 10px; }
+html.embed .nav-arrow:disabled,
+html.embed .nav-arrow[data-disabled="true"] { opacity: 0.25; }
+
+@media (max-width: 640px) {
+  html.embed .media-area { padding: 8px 42px; }
+  html.embed .nav-arrow { width: 34px; height: 34px; }
+  html.embed .nav-arrow--left  { left: 4px; }
+  html.embed .nav-arrow--right { right: 4px; }
+}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Wonder Valley</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+
+<div id="stage" class="stage">
+
+  <!-- Page counter -->
+  <div id="pageCounter" class="page-counter" aria-live="polite">Page 1</div>
+
+  <!-- Book title -->
+  <div id="bookTitle" class="book-title">Wonder Valley</div>
+
+  <!-- Media area -->
+  <div id="mediaArea" class="media-area">
+    <!-- image / video elements injected here by script.js -->
+  </div>
+
+  <!-- Play button overlay (video pages only) -->
+  <button id="playBtn" class="play-btn" aria-label="Play video" hidden>
+    <span class="play-btn__glow"></span>
+    <svg class="play-btn__icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="31,28 69,50 31,72" />
+    </svg>
+  </button>
+
+  <!-- Navigation arrows -->
+  <button id="backBtn" class="nav-arrow nav-arrow--left" aria-label="Previous page">
+    <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <path d="M30 12 L16 24 L30 36" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+  <button id="forwardBtn" class="nav-arrow nav-arrow--right" aria-label="Next page">
+    <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18 12 L32 24 L18 36" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

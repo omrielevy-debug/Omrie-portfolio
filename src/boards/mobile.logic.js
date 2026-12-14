@@ -4,7 +4,7 @@ export default function make(DCLogic, CONTENT) {
 return class Component extends DCLogic {
 constructor(props) {
 super(props);
-this.state = { lang: (typeof navigator !== 'undefined' && /^he/i.test(navigator.language || '')) ? 'he' : 'en', phase: 'intro', sx: 0, sy: 0, view: 0, ti: 2, x: 6, face: 1, moved: false, open: null, smooth: true, tick: 0 };
+this.state = { lang: 'en', phase: 'intro', sx: 0, sy: 0, view: 0, ti: 2, x: 6, face: 1, moved: false, open: null, smooth: true, tick: 0 };
 this.stage = null;
 this.timers = [];
 }
@@ -251,17 +251,41 @@ const st = this.state;
 const tot = Math.max(0, Math.min(3000 + (st.phase === 'timeline' ? (st.twOpen ? 442 : 187) : 0), st.x * 10 + (st.pan || 0) + d));
 this.setState({ x: Math.min(300, tot / 10), pan: Math.max(0, tot - 3000), moved: true, smooth: false, twOpen: !!st.twOpen && tot - 3000 > 300 });
 }
+playGreet() { if (this.greeted || !this.ac || this.state.mute) return; this.greeted = true; const ac = this.ac; [['/media/tower/greet/david.mp3', 0.15], ['/media/tower/greet/jasmine.mp3', 1.25], ['/media/tower/greet/greg.mp3', 1.75]].forEach((g) => this.loadVoice(g[0], (buf) => { if (this.state.mute) return; const sn = ac.createBufferSource(); sn.buffer = buf; const gn = ac.createGain(); gn.gain.value = 0.5; sn.connect(gn); gn.connect(this.master); sn.start(ac.currentTime + g[1]); })); }
 towerShot() {
 if (this.shotDone || this.approaching) return;
 this.shotDone = true; this.shotT = Date.now();
 this.setState({ shot: 1 }); this.sfx('beam');
 this.later(() => this.sfx('lock'), 1100);
 this.later(() => { this.shotT2 = Date.now(); this.setState({ shot: 2 }); this.sfx('cut'); this.sfx('rec'); this.bc('land', true); }, 2700);
-this.later(() => { this.setState({ shot: 0 }); this.sfx('cut'); this.startApproach(); }, 4900);
+this.later(() => this.playGreet(), 2900);
+this.later(() => { this.setState({ shot: 3, w3: 0 }); this.sfx('cut'); this.sfx('whoosh', 1); this.later(() => this.setState({ w3: 1 }), 60); }, 4900);
+this.later(() => { this.setState({ shot: 0, w3: 0 }); this.sfx('cut'); this.startApproach(); }, 8900);
 }
 shotVals(ph, st, now) {
-const out = { shotBeam: false, shotCam: false, lkOn: false };
+const out = { shotBeam: false, shotCam: false, lkOn: false, shotWide: false };
 if (ph !== 'cruise' || !st.shot) return out;
+if (st.shot === 3) {
+  const K0 = 0.4; const fH = this.vH(); const PZ = 10, TLH = 28 + 4 * 78, TKB = 18, HEAD = 30, RW = 170, RH = 90, BH = 34, SD = 110;
+  out.wTlX = 164; out.wTlY = Math.round(fH * 0.60); out.wTwW = Math.round(150 * K0); out.wTwH = Math.round(425 * K0); out.wTwX = Math.round(164 + (307 - 8) * K0); out.wTwY = Math.round(out.wTlY + (384 - 432) * K0);
+  const pcx = 78, pcy = Math.round(fH * 0.34); const rcx = 40 + (st.sx || 0) + 85, rcy = this.ly(360) + (st.sy || 0) + 45;
+
+  const K = 0.4, S = 1 / K;
+  const D = this.data();
+  out.wTracks = D.map((tr) => ({ id: tr.id, sub: tr.sub, color: tr.color, clips: tr.clips.map((c) => { const isNext = c.kind === 'next'; return { name: c.name, left: c.start * PZ, w: c.len * PZ, bg: isNext ? 'transparent' : tr.bg, fg: isNext ? tr.color : '#F4F1EA', outline: isNext ? '2px dashed ' + tr.color : '0 solid transparent', audio: !!c.audio, video: !c.audio && !isNext, thumb: c.image ? 'url(' + c.image + ') center/cover no-repeat' : tr.thumb }; }) }));
+  out.wTicks = Array.from({ length: 16 }, (_, i) => i * 5).map((t) => ({ left: t * PZ, h: t % 20 === 0 ? TKB : (t % 10 === 0 ? 12 : 6), label: t % 20 === 0 ? '0' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') : '' }));
+  out.wK = K; out.wTlH = TLH; out.wHead = HEAD;
+  const pw = Math.round(RW * K0), ph2 = Math.round(RH * K0);
+  const ox = out.wTwX + out.wTwW * 0.507, oy = out.wTwY + out.wTwH * 0.153;
+  out.shotWide = true;
+  out.wT = st.w3 ? 'translate(0px, 0px) scale(1)' : 'translate(' + (rcx - S * pcx).toFixed(1) + 'px, ' + (rcy - S * pcy).toFixed(1) + 'px) scale(' + S.toFixed(3) + ')';
+  out.wTr = st.w3 ? 'transform 2.3s cubic-bezier(.55,0,.25,1)' : 'none';
+  out.wPw = pw; out.wPh = ph2; out.wPl = Math.round(pcx - pw / 2); out.wPt = Math.round(pcy - ph2 / 2);
+  out.wBx = ox; out.wBy = oy; out.wBl = Math.round(Math.hypot(pcx - ox, pcy - oy)); out.wBa = (Math.atan2(pcy - oy, pcx - ox) * 180 / Math.PI).toFixed(2); out.wBh = BH; out.wBhh = BH / 2;
+  out.wSx = pcx; out.wSy = pcy; out.wSd = SD; out.wSm = -SD / 2;
+  return out;
+}
+
 if (st.shot === 2) { const e = Math.max(0, now - (this.shotT2 || now)); const fr = Math.floor(e / 40); const ss = 12 + Math.floor(fr / 25); out.shotCam = true; out.camTC = '00:04:' + String(ss).padStart(2, '0') + ':' + String(fr % 25).padStart(2, '0'); return out; }
 const e = now - (this.shotT || now);
 const ox = 300, oy = 668 + this.fdy();
@@ -394,7 +418,7 @@ return { mx: (e.clientX - r.left) / s, my: (e.clientY - r.top) / s };
 autoPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page' || !v.isConnected || !v.getAttribute('src')) return; if (!v.paused || v.currentTime > 0.1) return; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); }
 openClip(c, ti) {
 if (!c) return;
-clearTimeout(this.autoT); this.autoT = setTimeout(() => this.autoPlay(), 2000);
+clearTimeout(this.autoT); this.autoT = setTimeout(() => this.autoPlay(), 1300);
 this.sfx('open');
 if (this.panel) this.panel.scrollTop = 0;
 const cx = c.start + c.len / 2;
@@ -588,7 +612,7 @@ goContact: () => { this.sndInit(); const D = this.data(); let ci = -1, cc = null
 towerClick: () => { this.sndInit(); if (this.state.twOpen) { this.setState({ twOpen: false }); this.sfx('cut'); } else this.openTower(); }, toggleMute: () => { this.sndInit(); this.toggleMute(); }, muteLbl: st.mute ? 'SOUND OFF' : 'SOUND ON', soundOn: !st.mute, soundOff: !!st.mute, sndOnOp: st.mute ? 0 : 1, dbgOn: this.dbgOn(), dbgTxt: this.dbgTxt(), ...this.trimVals(10, this.geom(ph === 'approach' ? 'timeline' : ph)), stopT: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
 site: this.siteTexts(),
 needStart: !!st.needStart && st.phase === 'intro', startTop: this.flexVals().fCd + 110, startEngine: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.sndInit(); }, cd3: st.cd === 3, cd2: st.cd === 2, cd1: st.cd === 1, cdGo: st.cd === 'GO',
-airClips: airClips, counters: counters, showCounter: ph === 'cruise' || ph === 'approach', showCatchHint: ph === 'cruise' && (st.now || 0) > 700 && (st.now || 0) < 4500,
+airClips: airClips, airOp: st.shot === 3 && ph === 'cruise' ? 0 : 1, counters: counters, showCounter: ph === 'cruise' || ph === 'approach', showCatchHint: ph === 'cruise' && (st.now || 0) > 700 && (st.now || 0) < 4500,
 nameOp: ph === 'intro' ? 1 : 0, nameClass: ph === 'intro' ? 'namein' : '',
 pLeft: pLeft, pOp: 1, pTrans: pTrans,
 headX: Math.round(st.x * 10), stripX: Math.round(-vw * 10), stripTrans: st.smooth === false ? 'none' : 'transform .35s ease-out', headTrans: st.smooth === false ? 'none' : 'left .35s ease-out',
@@ -631,7 +655,7 @@ this.setState({ ti: ti, x: cx, pan: 0, twOpen: false, moved: true, smooth: true,
 })),
 ...this.pageVals(o, tracks),
 planeClass: ph === 'intro' ? 'fly' : '',
-planeTrans: ptr, planeOp: 1,
+planeTrans: ptr, planeOp: st.shot === 3 && ph === 'cruise' ? 0 : 1,
 px: Math.round(px), py: Math.round(py), pw: W, ph: H,
 ...this.camVals(ph, st, px, py, W, H),
 face: ph === 'approach' ? 1 : st.face,

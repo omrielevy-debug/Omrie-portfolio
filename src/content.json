@@ -35,7 +35,8 @@
           "kind": "product",
           "media": "[WONDER VALLEY ANIMATION VIDEO]",
           "body": "Animated interactive children's books in Hebrew. [STATUS]",
-          "embed": "https://storied-mooncake-86abc4.netlify.app/"
+          "embed": "/book/?embed=1",
+          "image": "/book/media/page_00.webp"
         },
         {
           "name": "[RECIPE APP]",
@@ -244,13 +245,6 @@
           "name": "CONTACT",
           "start": 72,
           "len": 22,
-          "kind": "contact",
-          "body": "[EMAIL] · [WHATSAPP] · [INSTAGRAM]"
-        },
-        {
-          "name": "CONTACT",
-          "start": 270,
-          "len": 26,
           "kind": "contact",
           "body": "[EMAIL] · [WHATSAPP] · [INSTAGRAM]"
         },
