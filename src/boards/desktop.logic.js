@@ -190,16 +190,16 @@ this.raf = requestAnimationFrame(step);
 };
 this.raf = requestAnimationFrame(step);
 }
-playGreet() { if (this.greeted || !this.ac || this.state.mute) return; this.greeted = true; const ac = this.ac; [['/media/tower/greet/david.mp3', 0.15], ['/media/tower/greet/jasmine.mp3', 1.25], ['/media/tower/greet/greg.mp3', 1.75]].forEach((g) => this.loadVoice(g[0], (buf) => { if (this.state.mute) return; const sn = ac.createBufferSource(); sn.buffer = buf; const gn = ac.createGain(); gn.gain.value = 0.5; sn.connect(gn); gn.connect(this.master); sn.start(ac.currentTime + g[1]); })); }
+playGreet() { if (this.greeted || !this.ac || this.state.mute) return; this.greeted = true; const ac = this.ac; [['/media/tower/greet/david.mp3', 0.1], ['/media/tower/greet/jasmine.mp3', 0.95], ['/media/tower/greet/greg.mp3', 1.4]].forEach((g) => this.loadVoice(g[0], (buf) => { if (this.state.mute) return; const sn = ac.createBufferSource(); sn.buffer = buf; const gn = ac.createGain(); gn.gain.value = 0.5; sn.connect(gn); gn.connect(this.master); sn.start(ac.currentTime + g[1]); })); }
 towerShot() {
 if (this.shotDone || this.approaching) return;
 this.shotDone = true; this.shotT = Date.now();
 this.setState({ shot: 3, w3: 0, wb: 0 }); this.sfx('whoosh', 1); this.later(() => this.setState({ w3: 1 }), 60);
 this.later(() => { this.setState({ wb: 1 }); this.sfx('beam'); this.later(() => this.setState({ wb: 2 }), 50); }, 2450);
 this.later(() => { this.setState({ wb: 3 }); this.sfx('lock'); }, 3600);
-this.later(() => { this.shotT2 = Date.now(); this.setState({ shot: 2, w3: 0, wb: 0 }); this.sfx('cut'); this.sfx('rec'); this.bc('land', true); }, 4700);
-this.later(() => this.playGreet(), 4900);
-this.later(() => { this.setState({ shot: 0 }); this.sfx('cut'); this.startApproach(); }, 6900);
+this.later(() => { this.shotT2 = Date.now(); this.setState({ shot: 2, w3: 0, wb: 0 }); this.sfx('cut'); this.sfx('rec'); }, 4700);
+this.later(() => this.playGreet(), 4800);
+this.later(() => { this.setState({ shot: 0 }); this.sfx('cut'); this.startApproach(); this.later(() => this.bc('land', true), 500); }, 6900);
 }
 startApproach() {
 if (this.approaching) return;
