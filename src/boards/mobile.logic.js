@@ -391,8 +391,10 @@ const r = this.stage.getBoundingClientRect();
 const s = r.width / 390 || 1;
 return { mx: (e.clientX - r.left) / s, my: (e.clientY - r.top) / s };
 }
+autoPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page' || !v.isConnected || !v.getAttribute('src')) return; if (!v.paused || v.currentTime > 0.1) return; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); }
 openClip(c, ti) {
 if (!c) return;
+clearTimeout(this.autoT); this.autoT = setTimeout(() => this.autoPlay(), 2000);
 this.sfx('open');
 if (this.panel) this.panel.scrollTop = 0;
 const cx = c.start + c.len / 2;
@@ -476,7 +478,7 @@ const img = st.img || 1;
 const pages = { video: 'V1 · VIDEO / AI', design: 'V2 · DESIGN', product: 'BUILD · PRODUCT', about: 'A1 · ABOUT', contact: 'A1 · CONTACT', next: 'NEXT ON THE TIMELINE' };
 const ctas = { about: '▶ HEAR MY VOICE', contact: "LET'S TALK →" };
 return {
-setPanel: (el) => { this.panel = el; },
+setPanel: (el) => { this.panel = el; }, setMonVid: (el) => { this.monVid = el; },
 pageTop: st.phase === 'page' ? 186 : 860 + this.fdy(),
 pageLabel: o ? pages[o.kind] : '', pageTitle: o ? o.name : '', pageBody: o ? o.body : '',
 pageColor: o ? tracks[o.ti].color : '#FF6B2C',

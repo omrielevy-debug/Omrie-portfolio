@@ -62,7 +62,7 @@ const used = chat.filter((x) => x.mine).map((x) => x.text);
 const msgs = [{ mine: false, text: "Hi! I'm your tax assistant. What do you need?" }].concat(chat);
 if (st.typing) msgs.push({ mine: false, text: '…' });
 return {
-  setPanel: (el) => { this.panel = el; },
+  setPanel: (el) => { this.panel = el; }, setMonVid: (el) => { this.monVid = el; },
   isMedia: media, notMedia: !!o && !media,
   isVideo: kind === 'video' || kind === 'product', isDesign: kind === 'design', isProduct: false, showMonitor: media,
   isContact: kind === 'contact',
@@ -477,8 +477,10 @@ const r = this.stage.getBoundingClientRect();
 const s = r.width / 1440 || 1;
 return { mx: (e.clientX - r.left) / s, my: (e.clientY - r.top) / s };
 }
+autoPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page' || !v.isConnected || !v.getAttribute('src')) return; if (!v.paused || v.currentTime > 0.1) return; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); }
 openClip(c, ti) {
 if (!c) return;
+clearTimeout(this.autoT); this.autoT = setTimeout(() => this.autoPlay(), 2000);
 this.sfx('open');
 this.clearDemo();
 this.setState({ sent: false, demo: 0, chat: [], typing: false, img: 1, vi: 0 });
