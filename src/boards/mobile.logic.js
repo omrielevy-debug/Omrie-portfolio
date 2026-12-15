@@ -282,7 +282,7 @@ if (st.shot === 3) {
   out.wTr = st.w3 ? 'transform 2.3s cubic-bezier(.55,0,.25,1)' : 'none';
   out.wPw = pw; out.wPh = ph2; out.wPl = Math.round(pcx - pw / 2); out.wPt = Math.round(pcy - ph2 / 2);
   const la = Math.atan2(pcy - oy, pcx - ox) * 180 / Math.PI; const wb = st.wb || 0;
-  out.wBx = ox; out.wBy = oy; out.wBl = Math.round(Math.hypot(pcx - ox, pcy - oy)); out.wBa = (wb >= 2 ? la : la + 34).toFixed(2); out.wBeamOp = wb >= 1 ? 1 : 0; out.wBeamTr = wb === 2 ? 'transform 1.1s cubic-bezier(.3,1.25,.5,1)' : 'none'; out.wLkOp = wb >= 3 ? 1 : 0; out.wBh = BH; out.wBhh = BH / 2;
+  out.wBx = ox; out.wBy = oy; const bd = Math.hypot(pcx - ox, pcy - oy), BX = 1.9; out.wBl = Math.round(bd * BX); const bp = 100 / BX; out.wBg = 'linear-gradient(90deg, rgba(255,246,215,.6), rgba(255,246,215,.3) ' + (bp * 0.8).toFixed(1) + '%, rgba(255,246,215,.24) ' + bp.toFixed(1) + '%, rgba(255,246,215,.07) ' + (bp + (100 - bp) * 0.55).toFixed(1) + '%, rgba(255,246,215,0))'; out.wBa = (wb >= 2 ? la : la + 34).toFixed(2); out.wBeamOp = wb >= 1 ? 1 : 0; out.wBeamTr = wb === 2 ? 'transform 1.1s cubic-bezier(.3,1.25,.5,1)' : 'none'; out.wLkOp = wb >= 3 ? 1 : 0; out.wBh = Math.round(BH * BX); out.wBhh = Math.round(BH * BX / 2);
   out.wSx = pcx; out.wSy = pcy; out.wSd = SD; out.wSm = -SD / 2;
   return out;
 }

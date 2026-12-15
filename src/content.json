@@ -177,22 +177,13 @@
                   "ar": 1.7778
                 }
               ]
+            },
+            {
+              "name": "SOLCH 2023",
+              "video": "/media/fashion/solch.mp4",
+              "image": "/media/fashion/solch.jpg"
             }
           ]
-        },
-        {
-          "name": "[AI VIDEO]",
-          "start": 100,
-          "len": 34,
-          "kind": "video",
-          "body": "[ONE-LINE DESCRIPTION]"
-        },
-        {
-          "name": "[MUSIC VIDEO]",
-          "start": 140,
-          "len": 30,
-          "kind": "video",
-          "body": "[ONE-LINE DESCRIPTION]"
         },
         {
           "name": "A TATTOO OF A STORY",
@@ -252,6 +243,24 @@
           "len": 24,
           "kind": "next",
           "body": "Tell me what you imagine. I read every idea and get back to you."
+        },
+        {
+          "name": "The Ten-Shekel Opera",
+          "start": 100,
+          "len": 22,
+          "kind": "video",
+          "body": "I saw this man on the streets of Tel Aviv.\n\nWhat stayed with me was the way he walked beside his bicycle. There was something deeply human in that simple movement.\n\nFor a few moments, I followed him through the city.\n\nThis film is an observation of those moments.\n\nTo me, one of the most meaningful possibilities of AI is not only creating new realities, but also paying closer attention to the one we already share.",
+          "video": "/media/ai/ai-01.mp4",
+          "image": "/media/ai/ai-01.jpg"
+        },
+        {
+          "name": "A Penguin Is a Penguin",
+          "start": 148,
+          "len": 22,
+          "kind": "video",
+          "body": "[ONE-LINE DESCRIPTION]",
+          "video": "/media/ai/ai-03.mp4",
+          "image": "/media/ai/ai-03.jpg"
         }
       ]
     },
