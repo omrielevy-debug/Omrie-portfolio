@@ -145,11 +145,40 @@
           }
         },
         {
-          "name": "[EDIT PROJECT]",
           "start": 60,
           "len": 30,
+          "name": "FASHION",
           "kind": "video",
-          "body": "[ONE-LINE DESCRIPTION]"
+          "reel": true,
+          "image": "/media/fashion/ruby-star.jpg",
+          "videos": [
+            {
+              "name": "Ruby Star Campaign 2022",
+              "video": "/media/fashion/ruby-star.mp4",
+              "image": "/media/fashion/ruby-star.jpg"
+            },
+            {
+              "name": "OAK AND LUNA 2022",
+              "image": "/media/fashion/oak-luna-3.jpg",
+              "grid": [
+                {
+                  "video": "/media/fashion/oak-luna-1.mp4",
+                  "image": "/media/fashion/oak-luna-1.jpg",
+                  "ar": 1
+                },
+                {
+                  "video": "/media/fashion/oak-luna-2.mp4",
+                  "image": "/media/fashion/oak-luna-2.jpg",
+                  "ar": 0.5625
+                },
+                {
+                  "video": "/media/fashion/oak-luna-3.mp4",
+                  "image": "/media/fashion/oak-luna-3.jpg",
+                  "ar": 1.7778
+                }
+              ]
+            }
+          ]
         },
         {
           "name": "[AI VIDEO]",
