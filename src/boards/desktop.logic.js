@@ -25,10 +25,11 @@ this.keyH = (e) => this.handleKey(e);
 this.keys = {}; this.svx = 0; this.svy = 0;
 this.keyUpH = (e) => { if (this.keys) delete this.keys[e.key]; };
 this.blurH = () => { this.keys = {}; };
-if (this.stage) { this.stage.addEventListener('wheel', this.wheelH, { passive: false }); this.stage.addEventListener('keydown', this.keyH); this.stage.addEventListener('keyup', this.keyUpH); this.stage.addEventListener('blur', this.blurH); this.stage.focus({ preventScroll: true }); }
+if (this.stage) { this.stage.addEventListener('wheel', this.wheelH, { passive: false }); this.stage.focus({ preventScroll: true }); }
+window.addEventListener('keydown', this.keyH); window.addEventListener('keyup', this.keyUpH); window.addEventListener('blur', this.blurH);
 this.journey(false);
 }
-componentWillUnmount() { if (this.twIv) clearInterval(this.twIv); this.clearT(); this.clearDemo(); if (this.raf) cancelAnimationFrame(this.raf); if (this.stage && this.wheelH) { this.stage.removeEventListener('wheel', this.wheelH); this.stage.removeEventListener('keydown', this.keyH); this.stage.removeEventListener('keyup', this.keyUpH); this.stage.removeEventListener('blur', this.blurH); } }
+componentWillUnmount() { if (this.twIv) clearInterval(this.twIv); this.clearT(); this.clearDemo(); if (this.raf) cancelAnimationFrame(this.raf); if (this.stage && this.wheelH) { this.stage.removeEventListener('wheel', this.wheelH); } window.removeEventListener('keydown', this.keyH); window.removeEventListener('keyup', this.keyUpH); window.removeEventListener('blur', this.blurH); }
 pageVals(o, tracks) {
 const st = this.state;
 const kind = o ? o.kind : '';
@@ -736,7 +737,7 @@ towerClick: () => { this.sndInit(); if (this.state.twOpen) { this.setState({ twO
 site: this.siteTexts(),
 needStart: !!st.needStart && st.phase === 'intro', startEngine: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.sndInit(); }, cd3: st.cd === 3, cd2: st.cd === 2, cd1: st.cd === 1, cdGo: st.cd === 'GO',
 airClips: airClips, airOp: st.shot === 3 && ph === 'cruise' ? 0 : 1, counters: counters, showCounter: ph === 'cruise' || ph === 'approach' || ph === 'timeline', showCatchHint: ph === 'cruise' && (st.now || 0) > 700 && (st.now || 0) < 4500,
-nameL: ph === 'intro' ? 120 : -1100, nameOp: ph === 'intro' ? 1 : 0, nameClass: ph === 'intro' ? 'namein' : '', needFocus: !st.focused,
+nameL: ph === 'intro' ? 120 : -1100, nameOp: ph === 'intro' ? 1 : 0, nameClass: ph === 'intro' ? 'namein' : '', needFocus: false,
 big: big,
 pTop: pTop, pLeft: pLeft, pOp: pOp, pTrans: pTrans, pH: g.ruler + 4 * g.rh, rulerH: g.ruler, rowH: g.rh,
 rulerFont: big ? 13 : 10, labelFont: big ? 15 : 11, clipFont: big ? 15 : 11, clipPad: big ? 14 : 5,
