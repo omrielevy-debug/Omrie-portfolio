@@ -420,6 +420,8 @@ autoPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page' || !v.
 gRef(i) { this._gr = this._gr || {}; if (!this._gr[i]) this._gr[i] = (el) => { this.gridEls = this.gridEls || {}; if (!el) { delete this.gridEls[i]; return; } if (this.gridEls[i] === el) return; this.gridEls[i] = el; el.muted = true; el.loop = true; const p = el.play(); if (p && p.catch) p.catch(() => {}); }; return this._gr[i]; }
 gTog(i) { const els = this.gridEls || {}; const on = this.state.gsnd !== i; Object.keys(els).forEach((k) => { els[k].muted = !(on && +k === i); }); if (on && els[i]) { const p = els[i].play(); if (p && p.catch) p.catch(() => {}); } this.setState({ gsnd: on ? i : -1 }); }
 reelPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page') return; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); }
+closePage() { clearTimeout(this.autoT); [this.monVid].concat(Object.values(this.gridEls || {})).forEach((v) => { if (v && v.pause) { try { v.pause(); } catch (err) {} } }); this.setState({ phase: 'timeline' }); }
+isOpenClip(c, ti) { const o = this.state.open; return !!(o && this.state.phase === 'page' && o.ti === ti && o.start === c.start && o.name === c.name); }
 openClip(c, ti) {
 if (!c) return;
 clearTimeout(this.autoT); this.autoT = setTimeout(() => this.autoPlay(), 1300);
@@ -514,7 +516,7 @@ pageColor: o ? tracks[o.ti].color : '#FF6B2C',
 isMedia: media, isVideo: kind === 'video' || kind === 'product', isDesign: kind === 'design',
 monTag: (o && o.monLabel) || (kind === 'design' ? 'STILLS' : 'PLAYBACK'),
 monVideo: (rv && rv.grid) ? '' : (o && o.videos && o.videos.length ? (o.videos[Math.min(st.vi || 0, o.videos.length - 1)].video || '') : ((o && o.video) || '')), monImage: o && !o.video && !(o.videos && o.videos.length) && o.image ? o.image : '', monPoster: (o && o.videos && o.videos.length ? (o.videos[Math.min(st.vi || 0, o.videos.length - 1)].image || o.image || '') : ((o && o.image) || '')), hasSamples: !!(o && o.videos && o.videos.length > 1 && !o.reel), isVideoPlain: (kind === 'video' || kind === 'product') && !(o && (o.video || o.embed || (o.videos && o.videos.length))), monFootDisp: (kind === 'design' || !!(o && o.videos && o.videos.length > 1 && !o.reel) || ((kind === 'video' || kind === 'product') && !(o && (o.video || o.embed || (o.videos && o.videos.length))))) ? 'flex' : 'none', isReel: !!(o && o.reel && o.videos && o.videos.length > 1), reelGrid: !!(rv && rv.grid), monBoxDisp: (rv && rv.grid) ? 'none' : 'block', gridTiles: (rv && rv.grid ? rv.grid : []).map((g, i, arr) => { const W = 358, G = 6; const ar = (x) => x.ar || 1.7778; let w, h; if (arr.length >= 3 && i < 2) { h = Math.floor((W - G) / (ar(arr[0]) + ar(arr[1]))); w = Math.round(h * ar(g)); } else { w = W; h = Math.round(W / ar(g)); } const on = st.gsnd === i; return { w: w, h: h, src: g.video, poster: g.image || '', ref: this.gRef(i), tog: () => this.gTog(i), snd: on ? '♪ SOUND ON' : '♪ TAP FOR SOUND', bd: on ? tracks[o.ti].color : '#3A506A' }; }), reelTabs: (o && o.reel && o.videos ? o.videos : []).map((v, i) => { const on = i === Math.min(st.vi || 0, o.videos.length - 1); const col = tracks[o.ti].color; return { n: String(i + 1).padStart(2, '0'), name: v.name || ('FILM ' + (i + 1)), fg: on ? '#F4F1EA' : '#7F93A8', nc: on ? col : '#3A506A', bd: on ? col : 'transparent', bg: on ? 'rgba(255,255,255,0.04)' : 'transparent', pick: () => { if (i === Math.min(this.state.vi || 0, o.videos.length - 1)) { this.setState({ reelMan: true }); return; } this.sfx('tick'); this.setState({ vi: i, reelMan: true, gsnd: -1 }); setTimeout(() => this.reelPlay(), 80); } }; }), monEnded: () => { if (!o || !o.reel || !o.videos || this.state.reelMan || this.state.phase !== 'page') return; this.setState({ vi: ((this.state.vi || 0) + 1) % o.videos.length, gsnd: -1 }); setTimeout(() => this.reelPlay(), 80); }, reelTS: (e) => { const t = e.touches && e.touches[0]; this.rsx = t ? t.clientX : null; this.rsy = t ? t.clientY : null; }, reelTE: (e) => { const t = e.changedTouches && e.changedTouches[0]; if (!t || this.rsx == null || !o || !o.reel || !o.videos) return; const dx = t.clientX - this.rsx, dy = t.clientY - this.rsy; this.rsx = null; if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return; const n = o.videos.length; this.sfx('tick'); this.setState({ vi: ((this.state.vi || 0) + (dx < 0 ? 1 : -1) + n) % n, reelMan: true, gsnd: -1 }); setTimeout(() => this.reelPlay(), 80); }, samples: (o && o.videos ? o.videos : []).map((v, i) => { const on = i === Math.min(st.vi || 0, o.videos.length - 1); const col = tracks[o.ti].color; return { n: i + 1, bg: on ? col : 'transparent', fg: on ? '#0E1B2C' : '#F4F1EA', bd: on ? col : '#3A506A', pick: () => { this.sfx('tick'); this.setState({ vi: i }); } }; }),
-monMedia: (o && o.embed) ? '' : (kind === 'design' ? '[PROJECT IMAGE ' + img + ']' : ((o && o.media) || '[PROJECT VIDEO]')), monEmbed: (o && o.embed) || '', monH: (o && o.embed) ? 440 : 200,
+monMedia: (o && o.embed) ? '' : (kind === 'design' ? '[PROJECT IMAGE ' + img + ']' : ((o && o.media) || '[PROJECT VIDEO]')), monEmbed: (st.phase === 'page' && o && o.embed) || '', monH: (o && o.embed) ? 440 : 200,
 tcEnd: '[DURATION]', imgN: img,
 imgPrev: () => this.setState({ img: img > 1 ? img - 1 : 6 }),
 imgNext: () => this.setState({ img: img < 6 ? img + 1 : 1 }),
@@ -595,7 +597,7 @@ onTouchMove: (e) => { this.lastTouch = Date.now(); this.gMove(this.pos(e.touches
 onTouchEnd: () => { this.lastTouch = Date.now(); this.gEnd(); },
 skip: () => this.skip(),
 takeOff: () => this.journey(),
-close: () => this.setState({ phase: 'timeline' }),
+close: () => this.closePage(),
 openCur: () => this.openClip(this.find(this.state.ti, this.state.x), this.state.ti),
 preTimeline: ph === 'intro' || ph === 'cruise' || ph === 'approach',
 onGround: ph === 'timeline' || ph === 'page', takeOffShow: ph === 'timeline',
@@ -649,6 +651,7 @@ hcls: st.trimK === ti + ':' + tr.clips.indexOf(c) ? 'armed' : '',
 click: () => {
 if (this.trimEnd && Date.now() - this.trimEnd < 350) return;
 const s = this.state;
+if (s.phase === 'page' && this.isOpenClip(c, ti)) { this.closePage(); return; }
 if (s.phase === 'page') { this.openClip(c, ti); return; }
 if (s.phase !== 'timeline') return;
 if (this.find(s.ti, s.x) === c && s.ti === ti && s.moved) { this.openClip(c, ti); return; }

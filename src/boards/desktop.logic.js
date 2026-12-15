@@ -70,7 +70,7 @@ return {
   isContact: kind === 'contact',
   monTag: (o && o.monLabel) || (kind === 'design' ? 'STILLS' : 'PLAYBACK'),
   monVideo: (rv && rv.grid) ? '' : (o && o.videos && o.videos.length ? (o.videos[Math.min(st.vi || 0, o.videos.length - 1)].video || '') : ((o && o.video) || '')), monImage: o && !o.video && !(o.videos && o.videos.length) && o.image ? o.image : '', monPoster: (o && o.videos && o.videos.length ? (o.videos[Math.min(st.vi || 0, o.videos.length - 1)].image || o.image || '') : ((o && o.image) || '')), hasSamples: !!(o && o.videos && o.videos.length > 1 && !o.reel), isVideoPlain: (kind === 'video' || kind === 'product') && !(o && (o.video || o.embed || (o.videos && o.videos.length))), monFootDisp: (kind === 'design' || !!(o && o.videos && o.videos.length > 1 && !o.reel) || ((kind === 'video' || kind === 'product') && !(o && (o.video || o.embed || (o.videos && o.videos.length))))) ? 'flex' : 'none', isReel: !!(o && o.reel && o.videos && o.videos.length > 1), reelGrid: !!(rv && rv.grid), monBoxDisp: (rv && rv.grid) ? 'none' : 'block', gridTiles: (rv && rv.grid ? rv.grid : []).map((g, i, arr) => { const W = 677, G = 8; const ar = (x) => x.ar || 1.7778; let w, h; if (arr.length >= 3 && i < 2) { h = Math.floor((W - G) / (ar(arr[0]) + ar(arr[1]))); w = Math.round(h * ar(g)); } else { w = W; h = Math.round(W / ar(g)); } const on = st.gsnd === i; return { w: w, h: h, src: g.video, poster: g.image || '', ref: this.gRef(i), tog: () => this.gTog(i), snd: on ? '♪ SOUND ON' : '♪ TAP FOR SOUND', bd: on ? tracks[o.ti].color : '#3A506A' }; }), reelTabs: (o && o.reel && o.videos ? o.videos : []).map((v, i) => { const on = i === Math.min(st.vi || 0, o.videos.length - 1); const col = tracks[o.ti].color; return { n: String(i + 1).padStart(2, '0'), name: v.name || ('FILM ' + (i + 1)), fg: on ? '#F4F1EA' : '#7F93A8', nc: on ? col : '#3A506A', bd: on ? col : 'transparent', bg: on ? 'rgba(255,255,255,0.04)' : 'transparent', pick: () => { if (i === Math.min(this.state.vi || 0, o.videos.length - 1)) { this.setState({ reelMan: true }); return; } this.sfx('tick'); this.setState({ vi: i, reelMan: true, gsnd: -1 }); setTimeout(() => this.reelPlay(), 80); } }; }), monEnded: () => { if (!o || !o.reel || !o.videos || this.state.reelMan || this.state.phase !== 'page') return; this.setState({ vi: ((this.state.vi || 0) + 1) % o.videos.length, gsnd: -1 }); setTimeout(() => this.reelPlay(), 80); }, reelTS: (e) => { const t = e.touches && e.touches[0]; this.rsx = t ? t.clientX : null; this.rsy = t ? t.clientY : null; }, reelTE: (e) => { const t = e.changedTouches && e.changedTouches[0]; if (!t || this.rsx == null || !o || !o.reel || !o.videos) return; const dx = t.clientX - this.rsx, dy = t.clientY - this.rsy; this.rsx = null; if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return; const n = o.videos.length; this.sfx('tick'); this.setState({ vi: ((this.state.vi || 0) + (dx < 0 ? 1 : -1) + n) % n, reelMan: true, gsnd: -1 }); setTimeout(() => this.reelPlay(), 80); }, samples: (o && o.videos ? o.videos : []).map((v, i) => { const on = i === Math.min(st.vi || 0, o.videos.length - 1); const col = tracks[o.ti].color; return { n: i + 1, bg: on ? col : 'transparent', fg: on ? '#0E1B2C' : '#F4F1EA', bd: on ? col : '#3A506A', pick: () => { this.sfx('tick'); this.setState({ vi: i }); } }; }),
-monMedia: (o && o.embed) ? '' : (kind === 'design' ? '[PROJECT IMAGE ' + img + ']' : ((o && o.media) || '[PROJECT VIDEO]')), monEmbed: (o && o.embed) || '',
+monMedia: (o && o.embed) ? '' : (kind === 'design' ? '[PROJECT IMAGE ' + img + ']' : ((o && o.media) || '[PROJECT VIDEO]')), monEmbed: (st.phase === 'page' && o && o.embed) || '',
   tcEnd: '[DURATION]',
   imgN: img,
   imgDots: [1, 2, 3, 4, 5, 6].map((n) => ({ bg: n === img ? (o ? tracks[o.ti].color : '#FF6B2C') : '#22344A' })),
@@ -509,6 +509,8 @@ autoPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page' || !v.
 gRef(i) { this._gr = this._gr || {}; if (!this._gr[i]) this._gr[i] = (el) => { this.gridEls = this.gridEls || {}; if (!el) { delete this.gridEls[i]; return; } if (this.gridEls[i] === el) return; this.gridEls[i] = el; el.muted = true; el.loop = true; const p = el.play(); if (p && p.catch) p.catch(() => {}); }; return this._gr[i]; }
 gTog(i) { const els = this.gridEls || {}; const on = this.state.gsnd !== i; Object.keys(els).forEach((k) => { els[k].muted = !(on && +k === i); }); if (on && els[i]) { const p = els[i].play(); if (p && p.catch) p.catch(() => {}); } this.setState({ gsnd: on ? i : -1 }); }
 reelPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page') return; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); }
+closePage() { clearTimeout(this.autoT); [this.monVid].concat(Object.values(this.gridEls || {})).forEach((v) => { if (v && v.pause) { try { v.pause(); } catch (err) {} } }); this.setState({ phase: 'timeline', mode: 'key' }); }
+isOpenClip(c, ti) { const o = this.state.open; return !!(o && this.state.phase === 'page' && o.ti === ti && o.start === c.start && o.name === c.name); }
 openClip(c, ti) {
 if (!c) return;
 clearTimeout(this.autoT); this.autoT = setTimeout(() => this.autoPlay(), 1300);
@@ -536,7 +538,7 @@ return;
 if (s.phase === 'approach') { if (k === 'Enter') this.skip(); return; }
 if ((k === '-' || k === '_' || k === '=' || k === '+') && (s.phase === 'timeline' || s.phase === 'page')) { this.zoomBy(k === '-' || k === '_' ? -1 : 1); return; }
 if (s.twOpen) { if (k === 'Escape') this.setState({ twOpen: false }); return; }
-if (k === 'Escape') { this.setState({ phase: 'timeline' }); return; }
+if (k === 'Escape') { this.closePage(); return; }
 if (s.phase === 'timeline' && s.pan > 0) { if (k === 'ArrowLeft') this.setState({ pan: 0, twOpen: false, smooth: true }); if (k === 'ArrowRight') this.setState({ pan: 740, smooth: true }); if (k === 'Enter' || k === ' ') this.openTower(); return; }
 if (k === 'ArrowRight' && s.phase === 'timeline' && s.x >= 299) { this.setState({ view: this.vmax(), pan: 740, mode: 'key', smooth: true, moved: true }); return; }
 if (k === 'ArrowLeft') { const nx = Math.max(0, s.x - 3); this.setState({ x: nx, view: this.follow(nx), face: -1, mode: 'key', moved: true, smooth: true }); }
@@ -713,7 +715,7 @@ onTouchStart: (e) => { this.sndInit(); this.lastTouch = Date.now(); const t = e.
 onTouchMove: (e) => { this.lastTouch = Date.now(); const ph2 = this.state.phase; if (!this.sw || (ph2 !== 'timeline' && ph2 !== 'page')) return; const t = e.touches[0]; if (Math.abs(t.clientX - this.sw.sx) > 10) this.sw.moved = true; if (this.sw.moved) { const p = this.pos(t); if (ph2 === 'timeline') { this.panBy((this.sw.lx == null ? this.sw.x : this.sw.lx) - p.mx, false); this.sw.lx = p.mx; return; } this.setState({ view: Math.max(0, Math.min(200, this.sw.v - (p.mx - this.sw.x) / 12)), moved: true, smooth: false }); } },
 onTouchEnd: () => { this.lastTouch = Date.now(); const sw = this.sw; this.sw = null; if (sw && !sw.moved) this.tapAt(sw.x, sw.y); },
 skip: () => this.skip(),
-close: () => this.setState({ phase: 'timeline', mode: 'key' }),
+close: () => this.closePage(),
 takeOff: () => this.journey(false),
 replay: () => this.journey(false),
 scrubStart: (e) => { this.scrub = true; const p = this.pos(e); this.setState({ x: Math.max(0, Math.min(300, this.state.view + (p.mx - 180) / this.pz())), moved: true }); },
@@ -772,6 +774,7 @@ click: () => {
 if (this.lastTouch && Date.now() - this.lastTouch < 900) return;
 if (this.trimEnd && Date.now() - this.trimEnd < 350) return;
 const s = this.state;
+if (s.phase === 'page' && this.isOpenClip(c, ti)) { this.closePage(); return; }
 if (s.phase === 'page' || (this.find(s.ti, s.x) === c && s.ti === ti)) { this.openClip(c, ti); return; }
 const cx = c.start + c.len / 2;
 this.setState({ ti: ti, x: cx, view: this.follow(cx), mode: 'key', moved: true, smooth: true, face: cx < s.x ? -1 : 1 });
