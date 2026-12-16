@@ -634,7 +634,7 @@ goContact: () => { this.sndInit(); const D = this.data(); let ci = -1, cc = null
 towerClick: () => { this.sndInit(); if (this.state.twOpen) { this.setState({ twOpen: false }); this.sfx('cut'); } else this.openTower(); }, toggleMute: () => { this.sndInit(); this.toggleMute(); }, muteLbl: st.mute ? 'SOUND OFF' : 'SOUND ON', soundOn: !st.mute, soundOff: !!st.mute, sndOnOp: st.mute ? 0 : 1, dbgOn: this.dbgOn(), dbgTxt: this.dbgTxt(), ...this.trimVals(10, this.geom(ph === 'approach' ? 'timeline' : ph)), stopT: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
 site: this.siteTexts(),
 needStart: !!st.needStart && st.phase === 'intro', startTop: this.flexVals().fCd + 110, startEngine: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.sndInit(); }, cd3: st.cd === 3, cd2: st.cd === 2, cd1: st.cd === 1, cdGo: st.cd === 'GO',
-airClips: airClips, airOp: st.shot === 3 && ph === 'cruise' ? 0 : 1, counters: counters, showCounter: ph === 'cruise' || ph === 'approach', showCatchHint: ph === 'cruise' && (st.now || 0) > 700 && (st.now || 0) < 4500,
+airClips: airClips, bgPlanesOn: (ph === 'intro' || ph === 'cruise') && !st.shot, bgLow1: Math.round(this.vH() * 0.475), bgLow2: Math.round(this.vH() * 0.5), airOp: st.shot === 3 && ph === 'cruise' ? 0 : 1, counters: counters, showCounter: ph === 'cruise' || ph === 'approach', showCatchHint: ph === 'cruise' && (st.now || 0) > 700 && (st.now || 0) < 4500,
 nameOp: ph === 'intro' ? 1 : 0, nameClass: ph === 'intro' ? 'namein' : '',
 pLeft: pLeft, pOp: 1, pTrans: pTrans,
 headX: Math.round(st.x * 10), stripX: Math.round(-vw * 10), stripTrans: st.smooth === false ? 'none' : 'transform .35s ease-out', headTrans: st.smooth === false ? 'none' : 'left .35s ease-out',
