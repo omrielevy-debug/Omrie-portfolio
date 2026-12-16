@@ -190,12 +190,13 @@ upd.sx = nsx; upd.sy = nsy; upd.pitch = (st.pitch || 0) + (pt - (st.pitch || 0))
 if (ph === 'cruise' && st.shot === 3 && (st.wb || 0) >= 1) {
 const g = this.wideGeo(st); const tgt = Math.atan2(g.pcy - g.oy, g.pcx - g.ox) * 180 / Math.PI;
 if (st.wb >= 3) { upd.bA = tgt; } else {
-if (this.bA == null) this.bA = tgt + 34;
-let d = tgt - this.bA; while (d > 180) d -= 360; while (d < -180) d += 360;
-const tc = (tnow - (this.chaseT || tnow)) / 1000; const om = Math.abs(d) > 5 ? 32 : 2.8 + 2.8 * tc; const stp = om * dt / 1000;
-this.bA += Math.max(-stp, Math.min(stp, d)); upd.bA = this.bA;
-if (Math.abs(d) < 1.3) this.onT = (this.onT || 0) + dt; else this.onT = 0;
-if (this.onT > 420 || tc > 9) setTimeout(() => this.wideLock(), 0);
+const nrm = (x) => { while (x > 180) x -= 360; while (x < -180) x += 360; return x; };
+const tc = (tnow - (this.chaseT || tnow)) / 1000;
+if (this.bC == null) this.bC = tgt + 30;
+const dc = nrm(tgt - this.bC); const om = 20 + 10 * tc; const stp = om * dt / 1000; this.bC += Math.max(-stp, Math.min(stp, dc));
+const amp = 24 * Math.max(0, 1 - tc / 1.7); this.bA = this.bC + amp * Math.sin(tc * 2 * Math.PI / 0.95); upd.bA = this.bA;
+if (tc > 1.2 && Math.abs(nrm(tgt - this.bA)) < 1.4) this.onT = (this.onT || 0) + dt; else this.onT = 0;
+if (this.onT > 200 || tc > 4) setTimeout(() => this.wideLock(), 0);
 }
 }
 this.setState(upd);
@@ -204,7 +205,7 @@ this.raf = requestAnimationFrame(step);
 this.raf = requestAnimationFrame(step);
 }
 playGreet() { if (this.greeted || !this.ac || this.state.mute) return; this.greeted = true; const ac = this.ac; [['/media/tower/greet/david.mp3', 0.1], ['/media/tower/greet/jasmine.mp3', 0.95], ['/media/tower/greet/greg.mp3', 1.4]].forEach((g) => this.loadVoice(g[0], (buf) => { if (this.state.mute) return; const sn = ac.createBufferSource(); sn.buffer = buf; const gn = ac.createGain(); gn.gain.value = 0.5; sn.connect(gn); gn.connect(this.master); sn.start(ac.currentTime + g[1]); })); }
-wideGeo(st) { const K0 = 0.4; const cl = (v, a, b) => Math.max(a, Math.min(b, v)); const twX = Math.round(760 + (1264 - 60) * K0), twW = Math.round(233 * K0), twY = Math.round(602 + (215 - 330) * K0), twH = Math.round(660 * K0); const s0 = this.w3s || { sx: st.sx || 0, sy: st.sy || 0 }; const rcx0 = 160 + s0.sx + 150, rcy0 = 280 + s0.sy + 80; const p0x = cl(rcx0, 60, 700), p0y = cl(rcy0, 110, 540); const drift = 16 * Math.max(0, Date.now() - (this.shotT || Date.now())) / 1000; return { ox: twX + twW * 0.507, oy: twY + twH * 0.153, pcx: cl(p0x + ((st.sx || 0) - s0.sx) * K0 + drift, 60, 700), pcy: cl(p0y + ((st.sy || 0) - s0.sy) * K0, 110, 540), rcx0: rcx0, rcy0: rcy0, p0x: p0x, p0y: p0y }; }
+wideGeo(st) { const K0 = 0.4; const cl = (v, a, b) => Math.max(a, Math.min(b, v)); const twX = Math.round(760 + (1264 - 60) * K0), twW = Math.round(233 * K0), twY = Math.round(602 + (215 - 330) * K0), twH = Math.round(660 * K0); const s0 = this.w3s || { sx: st.sx || 0, sy: st.sy || 0 }; const rcx0 = 160 + s0.sx + 150, rcy0 = 280 + s0.sy + 80; const p0x = cl(rcx0, 60, 520), p0y = cl(rcy0, 110, 540); const drift = 16 * Math.max(0, Date.now() - (this.shotT || Date.now())) / 1000; return { ox: twX + twW * 0.507, oy: twY + twH * 0.153, pcx: cl(p0x + ((st.sx || 0) - s0.sx) * K0 + drift, 60, 520), pcy: cl(p0y + ((st.sy || 0) - s0.sy) * K0, 110, 540), rcx0: rcx0, rcy0: rcy0, p0x: p0x, p0y: p0y }; }
 wideLock() { if (this.locked3 || this.state.shot !== 3) return; this.locked3 = true; this.setState({ wb: 3 }); this.sfx('lock');
 this.later(() => { this.shotT2 = Date.now(); this.setState({ shot: 2, w3: 0, wb: 0, bA: null }); this.sfx('cut'); this.sfx('rec'); }, 1100);
 this.later(() => this.playGreet(), 1200);
@@ -214,8 +215,8 @@ if (this.shotDone || this.approaching) return;
 this.shotDone = true; this.shotT = Date.now(); this.locked3 = false; this.bA = null; this.onT = 0;
 this.w3s = { sx: this.state.sx || 0, sy: this.state.sy || 0 };
 this.setState({ shot: 3, w3: 0, wb: 0, bA: null }); this.sfx('whoosh', 1); this.later(() => this.setState({ w3: 1 }), 60);
-this.later(() => { this.chaseT = Date.now(); this.bA = null; this.onT = 0; this.setState({ wb: 1 }); this.sfx('beam'); }, 2450);
-this.later(() => { if (!this.locked3) this.wideLock(); }, 12450);
+this.later(() => { this.chaseT = Date.now(); this.bA = null; this.bC = null; this.onT = 0; this.setState({ wb: 1 }); this.sfx('beam'); }, 1700);
+this.later(() => { if (!this.locked3) this.wideLock(); }, 7700);
 }
 startApproach() {
 if (this.approaching) return;
