@@ -8,7 +8,8 @@ this.state = { lang: 'en', phase: 'intro', touched: false, step: 0, sx: 0, sy: 0
 this.stage = null;
 this.timers = [];
 }
-componentDidMount() {
+onVis() { const vids = [this.monVid].concat(Object.values(this.gridEls || {})); if (document.hidden) { this.hidPlay = vids.filter((v) => v && !v.paused); this.hidPlay.forEach((v) => { try { v.pause(); } catch (err) {} }); this.acWas = !!(this.ac && this.ac.state === 'running'); if (this.acWas) { try { this.ac.suspend(); } catch (err) {} } } else { if (this.ac && this.acWas) { try { this.ac.resume(); } catch (err) {} } (this.hidPlay || []).forEach((v) => { if (v && v.isConnected && this.state.phase === 'page') { const p = v.play(); if (p && p.catch) p.catch(() => {}); } }); this.hidPlay = []; } }
+componentDidMount() { this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
 this.wheelH = (e) => {
 const ph = this.state.phase;
 if (ph !== 'timeline' && ph !== 'page') return;
@@ -29,7 +30,7 @@ if (this.stage) { this.stage.addEventListener('wheel', this.wheelH, { passive: f
 window.addEventListener('keydown', this.keyH); window.addEventListener('keyup', this.keyUpH); window.addEventListener('blur', this.blurH);
 this.journey(false);
 }
-componentWillUnmount() { if (this.twIv) clearInterval(this.twIv); this.clearT(); this.clearDemo(); if (this.raf) cancelAnimationFrame(this.raf); if (this.stage && this.wheelH) { this.stage.removeEventListener('wheel', this.wheelH); } window.removeEventListener('keydown', this.keyH); window.removeEventListener('keyup', this.keyUpH); window.removeEventListener('blur', this.blurH); }
+componentWillUnmount() { if (this.visH) document.removeEventListener('visibilitychange', this.visH); if (this.twIv) clearInterval(this.twIv); this.clearT(); this.clearDemo(); if (this.raf) cancelAnimationFrame(this.raf); if (this.stage && this.wheelH) { this.stage.removeEventListener('wheel', this.wheelH); } window.removeEventListener('keydown', this.keyH); window.removeEventListener('keyup', this.keyUpH); window.removeEventListener('blur', this.blurH); }
 pageVals(o, tracks) {
 const st = this.state;
 const kind = o ? o.kind : '';
@@ -813,7 +814,7 @@ gx: st.mx - 100, gy: st.my - 21, gBg: d ? d.bg : '#2F5E7A', gName: d ? d.clip.na
 pageTop: ph === 'page' ? 268 : 1000,
 pageLabel: o ? pages[o.kind] : '', pageTitle: o ? o.name : '', pageBody: o ? ((o.reel && o.videos && o.videos.length) ? (o.videos[Math.min(st.vi || 0, o.videos.length - 1)].desc || '') : o.body) : '',
 pageCta: o ? ctas[o.kind] : '', pageMedia: o ? (o.kind === 'contact' ? '[CONTACT FORM]' : '[PROJECT VIDEO / DEMO]') : '',
-isAbout: !!(o && o.kind === 'about'), notAbout: !(o && (o.kind === 'about' || o.kind === 'next')), isNext: !!(o && o.kind === 'next'), notNext: !(o && o.kind === 'next'), sent: !!st.sent, notSent: !st.sent,
+isAbout: !!(o && o.kind === 'about'), bodyCol: (o && o.kind === 'about') ? '#FFFFFF' : '#C9D4DF', notAbout: !(o && (o.kind === 'about' || o.kind === 'next')), isNext: !!(o && o.kind === 'next'), notNext: !(o && o.kind === 'next'), sent: !!st.sent, notSent: !st.sent,
 send: () => this.setState({ sent: true }),
 pageColor: o ? tracks[o.ti].color : '#FF6B2C',
 ...this.pageVals(o, tracks),

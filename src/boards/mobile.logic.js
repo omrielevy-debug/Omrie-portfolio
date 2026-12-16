@@ -8,7 +8,8 @@ this.state = { lang: 'en', phase: 'intro', sx: 0, sy: 0, view: 0, ti: 2, x: 6, f
 this.stage = null;
 this.timers = [];
 }
-componentDidMount() {
+onVis() { const vids = [this.monVid].concat(Object.values(this.gridEls || {})); if (document.hidden) { this.hidPlay = vids.filter((v) => v && !v.paused); this.hidPlay.forEach((v) => { try { v.pause(); } catch (err) {} }); this.acWas = !!(this.ac && this.ac.state === 'running'); if (this.acWas) { try { this.ac.suspend(); } catch (err) {} } } else { if (this.ac && this.acWas) { try { this.ac.resume(); } catch (err) {} } (this.hidPlay || []).forEach((v) => { if (v && v.isConnected && this.state.phase === 'page') { const p = v.play(); if (p && p.catch) p.catch(() => {}); } }); this.hidPlay = []; } }
+componentDidMount() { this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
 this.wheelH = (e) => {
 const ph = this.state.phase;
 if (ph !== 'timeline' && ph !== 'page') return;
@@ -20,7 +21,7 @@ if (this.stage) this.stage.addEventListener('wheel', this.wheelH, { passive: fal
 this.tickT = setInterval(() => { if (this.state.phase === 'timeline') this.setState({ tick: (this.state.tick || 0) + 1 }); }, 700);
 this.journey();
 }
-componentWillUnmount() { if (this.twIv) clearInterval(this.twIv); this.clearT(); clearInterval(this.tickT); if (this.raf) cancelAnimationFrame(this.raf); if (this.stage && this.wheelH) this.stage.removeEventListener('wheel', this.wheelH); }
+componentWillUnmount() { if (this.visH) document.removeEventListener('visibilitychange', this.visH); if (this.twIv) clearInterval(this.twIv); this.clearT(); clearInterval(this.tickT); if (this.raf) cancelAnimationFrame(this.raf); if (this.stage && this.wheelH) this.stage.removeEventListener('wheel', this.wheelH); }
 clearT() { (this.timers || []).forEach((t) => clearTimeout(t)); this.timers = []; }
 later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
 maxView() { return 300 - 31.8; }
@@ -550,7 +551,7 @@ caseStills: [{ label: '[PROCESS STILL 1]' }, { label: '[PROCESS STILL 2]' }, { l
 hasPrev: !!prev, hasNext: !!next, prevName: prev ? prev.name : '', nextName: next ? next.name : '',
 goPrev: () => { if (prev) this.openClip(prev, o.ti); },
 goNext: () => { if (next) this.openClip(next, o.ti); },
-isAbout: kind === 'about', isContact: kind === 'contact', isNext: kind === 'next',
+isAbout: kind === 'about', bodyCol: kind === 'about' ? '#FFFFFF' : '#C9D4DF', isContact: kind === 'contact', isNext: kind === 'next',
 hasCta: kind === 'about' || kind === 'contact', pageCta: ctas[kind] || '',
 sent: !!st.sent, notSent: !st.sent, send: () => this.setState({ sent: true })
 };
@@ -623,7 +624,7 @@ takeOff: () => this.journey(),
 close: () => this.closePage(),
 openCur: () => this.openClip(this.find(this.state.ti, this.state.x), this.state.ti),
 preTimeline: (ph === 'intro' || ph === 'cruise' || ph === 'approach') && !st.boxSeq,
-onGround: ph === 'timeline' || ph === 'page', takeOffShow: ph === 'timeline' && !st.boxSeq, boxSeqOn: !!st.boxSeq, boxStaticOp: st.boxAnim ? 0 : 1, boxAnimOp: st.boxAnim ? 1 : 0, boxBlinkCls: st.boxBlink ? 'abl' : '', setBoxSpr: (el) => this.setBoxSpr(el),
+onGround: ph === 'timeline' || ph === 'page', takeOffShow: ph === 'timeline' && !st.boxSeq, isPageTop: ph === 'page', boxSeqOn: !!st.boxSeq, boxStaticOp: st.boxAnim ? 0 : 1, boxAnimOp: st.boxAnim ? 1 : 0, boxBlinkCls: st.boxBlink ? 'abl' : '', setBoxSpr: (el) => this.setBoxSpr(el),
 showHint: onTl && !st.moved,
 showPreview: pvOn && !(st.pan > 4),
 pvColor: ptr2 ? ptr2.color : '#FF6B2C', pvTrack: ptr2 ? ptr2.id + ' · ' + (ptr2.sub || '').toUpperCase() : '',
