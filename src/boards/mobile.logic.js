@@ -122,7 +122,7 @@ startApproach() {
 if (this.approaching) return;
 this.approaching = true;
 this.setState({ phase: 'approach', ti: 2, x: 6, view: 0, face: 1, shot: 0 }); if (!this.shotDone) this.bc('land', true);
-this.later(() => { this.setState({ phase: 'timeline', touched: true, bc: null }); this.sfx('land'); }, 4000);
+this.later(() => { this.setState({ phase: 'timeline', touched: true, bc: null }); this.sfx('land'); this.startBox(); }, 4000);
 this.later(() => this.setState({ touched: false }), 4800);
 }
 journey() {
@@ -435,6 +435,14 @@ autoPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page' || !v.
 gRef(i) { this._gr = this._gr || {}; if (!this._gr[i]) this._gr[i] = (el) => { this.gridEls = this.gridEls || {}; if (!el) { delete this.gridEls[i]; return; } if (this.gridEls[i] === el) return; this.gridEls[i] = el; el.muted = true; el.loop = true; const p = el.play(); if (p && p.catch) p.catch(() => {}); }; return this._gr[i]; }
 gTog(i) { const els = this.gridEls || {}; const on = this.state.gsnd !== i; Object.keys(els).forEach((k) => { els[k].muted = !(on && +k === i); }); if (on && els[i]) { const p = els[i].play(); if (p && p.catch) p.catch(() => {}); } this.setState({ gsnd: on ? i : -1 }); }
 reelPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page') return; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); }
+setBoxSpr(el) { this.boxSpr = el; }
+startBox() { if (this.boxRun) return; this.boxRun = true; clearTimeout(this.boxT); cancelAnimationFrame(this.boxRaf); const M = { n: 73, cols: 10, fps: 12 };
+if (this.boxSpr) this.boxSpr.style.backgroundPosition = '0px 0px';
+this.setState({ boxSeq: true, boxBlink: true, boxAnim: false });
+this.boxT = setTimeout(() => { this.setState({ boxBlink: false, boxAnim: true }); const t0 = performance.now();
+const step = (now) => { const i = Math.min(M.n - 1, Math.floor((now - t0) / 1000 * M.fps)); const el = this.boxSpr; if (el) el.style.backgroundPosition = (-(i % M.cols) * el.offsetWidth) + 'px ' + (-Math.floor(i / M.cols) * el.offsetHeight) + 'px';
+if (i < M.n - 1) { this.boxRaf = requestAnimationFrame(step); } else { this.boxRun = false; this.setState({ boxSeq: false, boxAnim: false }); } };
+this.boxRaf = requestAnimationFrame(step); }, 1500); }
 closePage() { clearTimeout(this.autoT); [this.monVid].concat(Object.values(this.gridEls || {})).forEach((v) => { if (v && v.pause) { try { v.pause(); } catch (err) {} } }); this.setState({ phase: 'timeline' }); }
 isOpenClip(c, ti) { const o = this.state.open; return !!(o && this.state.phase === 'page' && o.ti === ti && o.start === c.start && o.name === c.name); }
 openClip(c, ti) {
@@ -610,12 +618,12 @@ onUp: () => { this.gEnd(); },
 onTouchStart: (e) => { this.sndInit(); this.lastTouch = Date.now(); this.gStart(this.pos(e.touches[0])); },
 onTouchMove: (e) => { this.lastTouch = Date.now(); this.gMove(this.pos(e.touches[0])); },
 onTouchEnd: () => { this.lastTouch = Date.now(); this.gEnd(); },
-skip: () => this.skip(),
+skip: () => { this.startBox(); this.skip(); },
 takeOff: () => this.journey(),
 close: () => this.closePage(),
 openCur: () => this.openClip(this.find(this.state.ti, this.state.x), this.state.ti),
-preTimeline: ph === 'intro' || ph === 'cruise' || ph === 'approach',
-onGround: ph === 'timeline' || ph === 'page', takeOffShow: ph === 'timeline',
+preTimeline: (ph === 'intro' || ph === 'cruise' || ph === 'approach') && !st.boxSeq,
+onGround: ph === 'timeline' || ph === 'page', takeOffShow: ph === 'timeline' && !st.boxSeq, boxSeqOn: !!st.boxSeq, boxStaticOp: st.boxAnim ? 0 : 1, boxAnimOp: st.boxAnim ? 1 : 0, boxBlinkCls: st.boxBlink ? 'abl' : '', setBoxSpr: (el) => this.setBoxSpr(el),
 showHint: onTl && !st.moved,
 showPreview: pvOn && !(st.pan > 4),
 pvColor: ptr2 ? ptr2.color : '#FF6B2C', pvTrack: ptr2 ? ptr2.id + ' · ' + (ptr2.sub || '').toUpperCase() : '',

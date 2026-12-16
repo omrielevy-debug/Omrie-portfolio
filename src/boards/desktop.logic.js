@@ -223,7 +223,7 @@ if (this.approaching) return;
 this.approaching = true;
 this.approachT = Date.now();
 this.setState({ phase: 'approach', ti: 2, x: 4, view: 0, face: 1, shot: 0 }); if (!this.shotDone) this.bc('land', true);
-this.later(() => { this.setState({ phase: 'timeline', touched: true, mode: 'key', bc: null }); this.sfx('land'); }, 4000);
+this.later(() => { this.setState({ phase: 'timeline', touched: true, mode: 'key', bc: null }); this.sfx('land'); this.startBox(); }, 4000);
 this.later(() => this.setState({ touched: false }), 4800);
 }
 journey(fromAir) {
@@ -524,6 +524,14 @@ autoPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page' || !v.
 gRef(i) { this._gr = this._gr || {}; if (!this._gr[i]) this._gr[i] = (el) => { this.gridEls = this.gridEls || {}; if (!el) { delete this.gridEls[i]; return; } if (this.gridEls[i] === el) return; this.gridEls[i] = el; el.muted = true; el.loop = true; const p = el.play(); if (p && p.catch) p.catch(() => {}); }; return this._gr[i]; }
 gTog(i) { const els = this.gridEls || {}; const on = this.state.gsnd !== i; Object.keys(els).forEach((k) => { els[k].muted = !(on && +k === i); }); if (on && els[i]) { const p = els[i].play(); if (p && p.catch) p.catch(() => {}); } this.setState({ gsnd: on ? i : -1 }); }
 reelPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page') return; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); }
+setBoxSpr(el) { this.boxSpr = el; }
+startBox() { if (this.boxRun) return; this.boxRun = true; clearTimeout(this.boxT); cancelAnimationFrame(this.boxRaf); const M = { n: 73, cols: 10, fps: 12 };
+if (this.boxSpr) this.boxSpr.style.backgroundPosition = '0px 0px';
+this.setState({ boxSeq: true, boxBlink: true, boxAnim: false });
+this.boxT = setTimeout(() => { this.setState({ boxBlink: false, boxAnim: true }); const t0 = performance.now();
+const step = (now) => { const i = Math.min(M.n - 1, Math.floor((now - t0) / 1000 * M.fps)); const el = this.boxSpr; if (el) el.style.backgroundPosition = (-(i % M.cols) * el.offsetWidth) + 'px ' + (-Math.floor(i / M.cols) * el.offsetHeight) + 'px';
+if (i < M.n - 1) { this.boxRaf = requestAnimationFrame(step); } else { this.boxRun = false; this.setState({ boxSeq: false, boxAnim: false }); } };
+this.boxRaf = requestAnimationFrame(step); }, 1500); }
 closePage() { clearTimeout(this.autoT); [this.monVid].concat(Object.values(this.gridEls || {})).forEach((v) => { if (v && v.pause) { try { v.pause(); } catch (err) {} } }); this.setState({ phase: 'timeline', mode: 'key' }); }
 isOpenClip(c, ti) { const o = this.state.open; return !!(o && this.state.phase === 'page' && o.ti === ti && o.start === c.start && o.name === c.name); }
 openClip(c, ti) {
@@ -729,7 +737,7 @@ if (dd && dd.dy > 60) this.openClip(dd.clip, dd.ti); else if (dd) this.setState(
 onTouchStart: (e) => { this.sndInit(); this.lastTouch = Date.now(); const t = e.touches[0]; const p = this.pos(t); this.sw = { x: p.mx, y: p.my, sx: t.clientX, v: this.state.view, moved: false }; },
 onTouchMove: (e) => { this.lastTouch = Date.now(); const ph2 = this.state.phase; if (!this.sw || (ph2 !== 'timeline' && ph2 !== 'page')) return; const t = e.touches[0]; if (Math.abs(t.clientX - this.sw.sx) > 10) this.sw.moved = true; if (this.sw.moved) { const p = this.pos(t); if (ph2 === 'timeline') { this.panBy((this.sw.lx == null ? this.sw.x : this.sw.lx) - p.mx, false); this.sw.lx = p.mx; return; } this.setState({ view: Math.max(0, Math.min(200, this.sw.v - (p.mx - this.sw.x) / 12)), moved: true, smooth: false }); } },
 onTouchEnd: () => { this.lastTouch = Date.now(); const sw = this.sw; this.sw = null; if (sw && !sw.moved) this.tapAt(sw.x, sw.y); },
-skip: () => this.skip(),
+skip: () => { this.startBox(); this.skip(); },
 close: () => this.closePage(),
 takeOff: () => this.journey(false),
 replay: () => this.journey(false),
@@ -743,8 +751,8 @@ hud: huds[ph],
 bgY: ph === 'page' ? -140 : 0,
 playCity: ph === 'timeline' || ph === 'page' ? 'paused' : 'running', playFar: 'running', playNear: ph === 'cruise' || ph === 'approach' ? 'running' : 'paused', nearOp: ph === 'cruise' || ph === 'approach' ? 1 : 0,
 tilt: ph === 'approach' ? 7 : (ph === 'cruise' ? -2 + (st.pitch || 0) * (st.face || 1) : (ph === 'intro' ? (st.pitch || 0) * (st.face || 1) : 0)), tiltTrans: (ph === 'intro' || ph === 'cruise') && st.steered ? 'none' : 'transform 1.2s ease', touchClass: st.touched ? 'touch' : '',
-preTimeline: ph === 'intro' || ph === 'cruise' || ph === 'approach',
-onGround: ph === 'timeline' || ph === 'page', takeOffShow: ph === 'timeline',
+preTimeline: (ph === 'intro' || ph === 'cruise' || ph === 'approach') && !st.boxSeq,
+onGround: ph === 'timeline' || ph === 'page', takeOffShow: ph === 'timeline' && !st.boxSeq, boxSeqOn: !!st.boxSeq, boxStaticOp: st.boxAnim ? 0 : 1, boxAnimOp: st.boxAnim ? 1 : 0, boxBlinkCls: st.boxBlink ? 'abl' : '', setBoxSpr: (el) => this.setBoxSpr(el),
 isTimeline: ph === 'timeline',
 isPage: ph === 'page',
 showHint: ph === 'timeline' && !st.moved,
