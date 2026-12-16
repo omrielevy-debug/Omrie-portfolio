@@ -70,18 +70,34 @@
       "thumb": "#8D7CB8",
       "clips": [
         {
-          "name": "[DESIGN PROJECT]",
+          "name": "INSIDE THE TERRITORY",
           "start": 10,
           "len": 22,
           "kind": "design",
-          "body": "[ONE-LINE DESCRIPTION]"
+          "body": "",
+          "embed": "/territory/",
+          "image": "/territory/poster.jpg"
         },
         {
-          "name": "[DESIGN PROJECT]",
+          "name": "Everything Fits in the Bag",
           "start": 54,
           "len": 26,
           "kind": "design",
-          "body": "[ONE-LINE DESCRIPTION]"
+          "reel": true,
+          "body": "",
+          "image": "/bag/poster.jpg",
+          "videos": [
+            {
+              "name": "THE WORLD",
+              "embed": "/bag/",
+              "image": "/bag/poster.jpg"
+            },
+            {
+              "name": "THE MUSEUM",
+              "video": "/media/design/museum.mp4",
+              "image": "/media/design/museum.jpg"
+            }
+          ]
         },
         {
           "name": "[DESIGN PROJECT]",
@@ -272,12 +288,12 @@
       "thumb": "#8A6A52",
       "clips": [
         {
-          "name": "ABOUT · VOICE",
+          "name": "ABOUT",
           "start": 4,
           "len": 24,
           "kind": "about",
           "audio": true,
-          "body": "Hear it from me: a short voice intro, in my own words. [VOICE RECORDING]"
+          "body": "However you look at it, first and foremost, I’m a storyteller.\nI also know how to fix a story — if you already have one.\n\nI think visually. I have the ability to identify gaps and find the most creative and compelling way to fill them.\n\nI turn briefs into pictures. I understand that, as human beings, we eat with our eyes — and those eyes should never be left hungry.\n\nAlongside all this, I have a kind of patience that’s rare these days. I believe in meticulous work that pays attention to every detail and gives plenty of breathing room to raw material, thoughts, ideas and execution.\n\nNice to meet you. My name is Omrie. I’m an AI designer and developer, art director, creator and filmmaker.\n\nI’m really looking forward to being the pilot of your next project. It’s important to me to take the work seriously, while also leaving room for humor and playfulness.\n\nI bring with me all the tools I’ve acquired over the years, with the hope of creating beautiful and meaningful things in the world."
         },
         {
           "name": "CONTACT",

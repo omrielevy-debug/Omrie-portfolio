@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="he">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>בתוך הטריטוריה</title>
+<style>
+  /* One world that carries the viewer through five rooms built from the territory images, entered from white fog. */
+  :root { --ground: #ebe8e2; color-scheme: light; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground); }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  #veil { position: fixed; inset: 0; background: #f2efe9; pointer-events: auto; cursor: pointer; opacity: 1; }
+  body.idle canvas { cursor: none; }
+  /* progress along the five-minute walk; shows when the mouse moves */
+  #bar { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+         bottom: calc(12px + env(safe-area-inset-bottom, 0px)); height: 24px; display: flex; align-items: center;
+         cursor: pointer; touch-action: none; opacity: 0; transition: opacity 0.6s ease; }
+  #bar.show { opacity: 1; }
+  #track { position: relative; width: 100%; height: 3px; border-radius: 2px; background: rgba(20, 17, 13, 0.28);
+           box-shadow: 0 0 0 1px rgba(255, 252, 246, 0.25); transition: height 0.2s ease; }
+  #bar:hover #track, #bar.drag #track { height: 6px; }
+  #fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 2px; background: rgba(255, 252, 246, 0.95); }
+  #knob { position: absolute; top: 50%; left: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+          background: #fffcf6; box-shadow: 0 0 0 1px rgba(20, 17, 13, 0.35); }
+  @media (prefers-reduced-motion: reduce) { #bar, #track { transition: none; } }
+</style>
+<div id="veil"></div>
+<div id="enterHint" style="position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .28em; color: #6f6a62; pointer-events: none; transition: opacity 1.2s ease">CLICK TO ENTER</div>
+<div id="bar" aria-label="התקדמות" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="track"><div id="fill"></div><div id="knob"></div></div></div>
+
+<script src="three.min.js"></script>
+<script>
+function startWorld() {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const EYE = 1.7;
+  const veil = document.getElementById('veil');
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.82;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0xebe8e2, 0.05);
+  scene.background = new THREE.Color(0xebe8e2);
+  const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 400);
+
+  // ---------- textures ----------
+  const loader = new THREE.TextureLoader();
+  const aniso = renderer.capabilities.getMaxAnisotropy();
+  function tex(name, rep) {
+    const t = loader.load('tex/' + name + '.jpg');
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); t.anisotropy = aniso;
+    return t;
+  }
+  function mat(name, rep) {
+    const t = loader.load('mat/' + name + '.jpg');
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); t.anisotropy = aniso; t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+  function canvasTex(w, h, draw) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+  }
+  const glowTex = canvasTex(256, 256, (g, w, h) => {
+    const r = g.createRadialGradient(w/2, h/2, 0, w/2, h/2, w/2);
+    r.addColorStop(0, 'rgba(255,252,244,1)'); r.addColorStop(0.18, 'rgba(255,238,214,0.85)');
+    r.addColorStop(0.45, 'rgba(255,214,170,0.25)'); r.addColorStop(1, 'rgba(255,200,150,0)');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+  });
+
+  // ---------- the hidden force: a bulge that travels under floors and sand ----------
+  const forceU = { value: new THREE.Vector3(0, 0, 60) };
+  const forceAmp = { value: 0 };
+  function withForce(mat) {
+    mat.onBeforeCompile = s => {
+      s.uniforms.uForce = forceU; s.uniforms.uForceAmp = forceAmp;
+      s.vertexShader = 'uniform vec3 uForce;\nuniform float uForceAmp;\n' + s.vertexShader.replace('#include <begin_vertex>',
+        `#include <begin_vertex>
+         vec4 wpF = modelMatrix * vec4(transformed, 1.0);
+         float dF = distance(wpF.xz, uForce.xz);
+         transformed += objectNormal * uForceAmp * exp(-dF * dF / 22.0);`);
+    };
+    return mat;
+  }
+  function std(o) { return new THREE.MeshStandardMaterial(o); }
+
+  // ---------- light ----------
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xb8b0a2, 0.8);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, 2);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 220 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+  scene.add(sun, sun.target);
+
+  // ---------- ground ----------
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 640, 90, 320),
+    withForce(std({ color: 0xffffff, map: mat('line_wall', [40, 140]), bumpMap: tex('plaster', [90, 320]), bumpScale: 0.09, roughness: 0.95 })));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -185); ground.receiveShadow = true;
+  scene.add(ground);
+
+  // zone 1 floor: grey speckle
+  const floor1 = new THREE.Mesh(new THREE.PlaneGeometry(150, 150, 75, 75),
+    withForce(std({ color: 0xc9c7c2, map: mat('cube_floor', [60, 60]), bumpMap: mat('cube_floor', [60, 60]), bumpScale: 0.1, roughness: 1 })));
+  floor1.rotation.x = -Math.PI / 2; floor1.position.set(0, 0.02, 40); floor1.receiveShadow = true;
+  scene.add(floor1);
+
+  // ---------- zone 1: the split cube ----------
+  const cube = new THREE.Mesh(new THREE.BoxGeometry(16, 16, 16),
+    std({ color: 0xf4f2ee, map: mat('line_wall', [3, 3]), bumpMap: tex('plaster', [9, 9]), bumpScale: 0.12, roughness: 0.92 }));
+  cube.position.set(0, 8, 0); cube.rotation.y = 0.62; cube.castShadow = cube.receiveShadow = true;
+  scene.add(cube);
+  const back1 = new THREE.Mesh(new THREE.BoxGeometry(74, 34, 1),
+    std({ color: 0x8f8d88, map: mat('cube_wall', [14, 7]), bumpMap: tex('plaster', [24, 11]), bumpScale: 0.12, roughness: 1 }));
+  back1.position.set(-33, 17, -32.5); back1.receiveShadow = true; back1.castShadow = true;
+  scene.add(back1);
+  // the glass that splits the world in two
+  const split = new THREE.Mesh(new THREE.PlaneGeometry(64, 40),
+    new THREE.MeshBasicMaterial({ color: 0x14130f, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }));
+  split.rotation.y = Math.PI / 2; split.position.set(0, 20, 0);
+  scene.add(split);
+
+  // ---------- zone 2: the line that dissolves into light ----------
+  const wall2 = new THREE.Mesh(new THREE.BoxGeometry(1, 30, 150),
+    std({ color: 0xffffff, map: mat('line_wall', [30, 6]), bumpMap: tex('plaster', [70, 14]), bumpScale: 0.12, roughness: 0.96 }));
+  wall2.position.set(-10.5, 15, -130); wall2.receiveShadow = true;
+  scene.add(wall2);
+  const lineTex = canvasTex(2048, 128, (g, w, h) => {
+    const img = g.createImageData(w, h), d = img.data;
+    for (let x = 0; x < w; x++) {
+      const s = x / (w - 1);
+      const th = 1.2 + 22 * Math.pow(s, 2.4);
+      const dark = 0.12 + 0.88 * Math.pow(s, 1.6);
+      const ember = Math.max(0, (s - 0.955) / 0.045);
+      for (let y = 0; y < h; y++) {
+        const dy = y - h / 2;
+        let a = dark * Math.exp(-(dy * dy) / (2 * th * th));
+        a = Math.max(a, 0.55 * Math.exp(-(dy * dy) / 1.2) * (1 - ember));
+        if (s > 0.995) a *= (1 - s) / 0.005;
+        const i = (y * w + x) * 4;
+        d[i] = 30 + 225 * ember; d[i + 1] = 24 + 96 * ember; d[i + 2] = 20 + 20 * ember; d[i + 3] = Math.min(255, a * 255);
+      }
+    }
+    g.putImageData(img, 0, 0);
+  });
+  const line = new THREE.Mesh(new THREE.PlaneGeometry(115, 6),
+    new THREE.MeshBasicMaterial({ map: lineTex, transparent: true, depthWrite: false, fog: true }));
+  line.rotation.y = Math.PI / 2; line.position.set(-9.95, 4.5, -127.5);
+  scene.add(line);
+  function glow(x, y, z, s, color) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    sp.position.set(x, y, z); sp.scale.set(s, s, 1); scene.add(sp); return sp;
+  }
+  const glow2 = glow(-9.5, 4.5, -185.3, 16, 0xffffff);
+  const lamp2 = new THREE.PointLight(0xffd7aa, 2.2, 46, 2); lamp2.position.set(-8.4, 4.5, -185); scene.add(lamp2);
+
+  // ---------- zone 3: dunes and standing lines ----------
+  const DZ0 = -222, DZ1 = -372;
+  function duneMask(z) {
+    const a = THREE.MathUtils.smoothstep(z, DZ1, DZ1 + 18), b = 1 - THREE.MathUtils.smoothstep(z, DZ0 - 18, DZ0);
+    return a * b;
+  }
+  function groundY(x, z) {
+    const m = duneMask(z);
+    if (m <= 0) return 0;
+    const h = 2.6 + 1.6 * Math.sin(x * 0.045 + z * 0.03) + 1.1 * Math.sin(x * 0.09 - z * 0.055 + 1.3)
+            + 0.5 * Math.sin(x * 0.17 + z * 0.11 + 0.4);
+    return m * Math.max(0, h) * (1 - 0.65 * Math.exp(-x * x / 260));
+  }
+  const tGeo = new THREE.PlaneGeometry(180, 170, 180, 170);
+  tGeo.rotateX(-Math.PI / 2); tGeo.translate(0, 0, (DZ0 + DZ1) / 2);
+  const tp = tGeo.attributes.position;
+  for (let i = 0; i < tp.count; i++) tp.setY(i, groundY(tp.getX(i), tp.getZ(i)) + 0.03);
+  tGeo.computeVertexNormals();
+  const terrain = new THREE.Mesh(tGeo, withForce(std({ color: 0xffffff, map: mat('sand', [110, 104]), bumpMap: tex('sand', [90, 85]), bumpScale: 0.12, roughness: 1 })));
+  terrain.receiveShadow = true; scene.add(terrain);
+
+  const finGroups = [[-14, -252, 0.1], [13, -274, -0.15], [-10, -304, 0.2], [17, -322, -0.05], [-18, -344, 0.12], [15, -353, -0.2]];
+  const FINS = 56;
+  const fins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 1, 0.07),
+    std({ color: 0xf0ece5, roughness: 0.85 }), finGroups.length * FINS);
+  fins.castShadow = true; fins.receiveShadow = true;
+  const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3(), p4 = new THREE.Vector3();
+  let fi = 0;
+  finGroups.forEach(([cx, cz, rot], gi) => {
+    for (let k = 0; k < FINS; k++) {
+      const u = k / (FINS - 1), off = (u - 0.5) * 17;
+      const x = cx + Math.cos(rot) * off, z = cz - Math.sin(rot) * off;
+      const hgt = 5.5 + 3.2 * Math.pow(Math.abs(Math.sin(u * Math.PI * 2 + gi)), 0.8) + 1.4 * Math.sin(u * Math.PI);
+      const base = groundY(x, z) - 0.3;
+      p4.set(x, base + hgt / 2, z); s4.set(1, hgt, 1); q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot);
+      fins.setMatrixAt(fi++, m4.compose(p4, q4, s4));
+    }
+  });
+  scene.add(fins);
+
+  // ---------- zone 4: two lines and the light between them (a doorway) ----------
+  const wall4Mat = std({ color: 0xffffff, map: mat('slit_wall', [26, 13]), bumpMap: tex('plaster', [60, 30]), bumpScale: 0.12, roughness: 0.96 });
+  const SL = 0.8, SH = 3.4;
+  [[-(80 + SL) / 2, 79.2], [(80 + SL) / 2, 79.2]].forEach(([x, w]) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, 40, 1), wall4Mat);
+    b.position.set(x, 20, -400); b.receiveShadow = b.castShadow = true; scene.add(b);
+  });
+  const top4 = new THREE.Mesh(new THREE.BoxGeometry(SL * 2, 40 - SH, 1), wall4Mat);
+  top4.position.set(0, SH + (40 - SH) / 2, -400); scene.add(top4);
+  function barTex(flip) {
+    return canvasTex(1024, 256, (g, w, h) => {
+      const img = g.createImageData(w, h), d = img.data;
+      for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) {
+        const sx = flip ? 1 - x / w : x / w;
+        const ex = (sx - 0.5) / 0.42, ey = (y - h / 2) / (h * 0.14 * (1 - 0.3 * sx));
+        let a = Math.exp(-Math.pow(Math.abs(ex), 3) - ey * ey);
+        const ember = Math.max(0, (sx - 0.86) / 0.1) * Math.exp(-ey * ey * 2);
+        const i = (y * w + x) * 4;
+        d[i] = 28 + 200 * ember; d[i + 1] = 22 + 70 * ember; d[i + 2] = 18; d[i + 3] = Math.min(255, a * 255);
+      }
+      g.putImageData(img, 0, 0);
+    });
+  }
+  [[-6.6, false], [6.6, true]].forEach(([x, flip]) => {
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.8),
+      new THREE.MeshBasicMaterial({ map: barTex(flip), transparent: true, depthWrite: false }));
+    b.position.set(x, 1.75, -399.47); scene.add(b);
+  });
+  const glow4 = glow(0, 1.75, -399.9, 7, 0xffffff);
+  const lamp4 = new THREE.PointLight(0xffe2bf, 1.6, 30, 2); lamp4.position.set(0, 1.8, -398.8); scene.add(lamp4);
+
+  // ---------- zone 5: disc and cone ----------
+  const floor5 = new THREE.Mesh(new THREE.PlaneGeometry(160, 90, 80, 45),
+    withForce(std({ color: 0xfff1d8, map: mat('disc_floor', [70, 40]), bumpMap: mat('disc_floor', [70, 40]), bumpScale: 0.14, roughness: 1 })));
+  floor5.rotation.x = -Math.PI / 2; floor5.position.set(0, 0.02, -445.5); floor5.receiveShadow = true;
+  scene.add(floor5);
+  const wall5Map = mat('disc_wall', [12, 5]), wall5Bump = tex('plaster', [30, 12]);
+  const wall5 = new THREE.Mesh(new THREE.BoxGeometry(80, 30, 1), std({ color: 0xffffff, map: wall5Map, bumpMap: wall5Bump, bumpScale: 0.12, roughness: 1 }));
+  wall5.position.set(-2, 15, -488.5); wall5.receiveShadow = true; scene.add(wall5);
+  const side5 = new THREE.Mesh(new THREE.BoxGeometry(1, 30, 84), std({ color: 0x3a342b, map: wall5Map, bumpMap: wall5Bump, bumpScale: 0.12, roughness: 1 }));
+  side5.position.set(16.5, 15, -446.5); side5.receiveShadow = true; scene.add(side5);
+  const irid = canvasTex(1024, 64, (g, w, h) => {
+    const l = g.createLinearGradient(0, 0, w, 0);
+    l.addColorStop(0, '#d9a85a'); l.addColorStop(0.3, '#ffe2a8'); l.addColorStop(0.55, '#fffaf0');
+    l.addColorStop(0.72, '#c9f0e2'); l.addColorStop(0.86, '#b9c8f2'); l.addColorStop(1, '#d8c2ee');
+    g.fillStyle = l; g.fillRect(0, 0, w, h);
+  });
+  const discFace = std({ map: irid, emissiveMap: irid, emissive: 0xffffff, emissiveIntensity: 0.42, metalness: 0.25, roughness: 0.18 });
+  const discRim = std({ color: 0xcfc1a0, metalness: 0.6, roughness: 0.3 });
+  const discGeo = new THREE.CylinderGeometry(6.2, 6.2, 0.16, 96, 1);
+  discGeo.attributes.uv.array.forEach((v, i, a) => { if (i % 2 === 0) a[i] = v; });
+  const disc = new THREE.Mesh(discGeo, [discRim, discFace, discFace]);
+  disc.rotation.set(Math.PI / 2, 0, 0); disc.rotation.order = 'YXZ'; disc.rotation.y = 0.32;
+  disc.position.set(-7, 6.3, -458); disc.castShadow = true; scene.add(disc);
+  const coneMap = tex('speckle', [3, 3]);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 9.5, 96, 1),
+    std({ color: 0x23211a, map: coneMap, bumpMap: coneMap, bumpScale: 0.06, roughness: 0.62, metalness: 0.0 }));
+  cone.material.color.convertSRGBToLinear(); coneMap.encoding = THREE.sRGBEncoding;
+  cone.position.set(6, 4.75, -452); cone.castShadow = cone.receiveShadow = true; scene.add(cone);
+  const spot = new THREE.SpotLight(0xffd59a, 2.4, 90, 0.6, 0.6, 1.2);
+  spot.position.set(-22, 20, -428); spot.target.position.set(-1, 0, -456);
+  spot.castShadow = false;
+  scene.add(spot, spot.target);
+
+  // ---------- atmosphere per place ----------
+  const AT = [
+    { z: 100,  fog: '#eeebe5', d: 0.05, sun: 1.2, hemi: 0.8, sc: '#ffffff' },
+    { z: 72,   fog: '#dddad4', d: 0.022, sun: 1.6, hemi: 0.6, sc: '#ffffff' },
+    { z: 30,   fog: '#8f8d88', d: 0.012, sun: 2.4, hemi: 0.22, sc: '#fff5e6' },
+    { z: -40,  fog: '#a39f96', d: 0.012, sun: 2.1, hemi: 0.3, sc: '#fff2e0' },
+    { z: -110, fog: '#d8cfbe', d: 0.011, sun: 2.0, hemi: 0.42, sc: '#ffe9cc' },
+    { z: -200, fog: '#e4dccd', d: 0.014, sun: 2.0, hemi: 0.4, sc: '#fff3e2' },
+    { z: -290, fog: '#e7e1d6', d: 0.011, sun: 2.2, hemi: 0.3, sc: '#fff4e4' },
+    { z: -380, fog: '#dcd2c1', d: 0.012, sun: 1.9, hemi: 0.4, sc: '#ffeeda' },
+    { z: -404, fog: '#544633', d: 0.02, sun: 0.35, hemi: 0.22, sc: '#ffd9a6' },
+    { z: -470, fog: '#3a3024', d: 0.022, sun: 0.25, hemi: 0.18, sc: '#ffd9a6' }
+  ].map(a => ({ ...a, fogC: new THREE.Color(a.fog), sunC: new THREE.Color(a.sc) }));
+  const cA = new THREE.Color(), cB = new THREE.Color();
+  function atmosphere(z) {
+    let i = 0;
+    while (i < AT.length - 2 && z < AT[i + 1].z) i++;
+    const a = AT[i], b = AT[i + 1];
+    const t = THREE.MathUtils.clamp((a.z - z) / (a.z - b.z), 0, 1);
+    const s = t * t * (3 - 2 * t);
+    cA.copy(a.fogC).lerp(b.fogC, s);
+    scene.fog.color.copy(cA); scene.background.copy(cA);
+    scene.fog.density = THREE.MathUtils.lerp(a.d, b.d, s);
+    sun.intensity = THREE.MathUtils.lerp(a.sun, b.sun, s);
+    hemi.intensity = THREE.MathUtils.lerp(a.hemi, b.hemi, s);
+    sun.color.copy(cB.copy(a.sunC).lerp(b.sunC, s));
+  }
+
+  // ---------- the path the camera walks when left alone ----------
+  const WP = [[5, 100], [5, 76], [8, 46], [14, 16], [12.6, 1.5], [7.8, -5.6], [3.2, -12.2], [5.6, -30], [3, -50],
+              [-2, -75], [-6, -100], [-8.2, -125], [-8.3, -150], [-7, -170], [-3, -190], [0, -208], [4, -238],
+              [-4, -262], [2, -284], [6, -305], [-5, -330], [2, -362], [0, -384], [0, -397], [0, -403], [0, -418],
+              [1, -436], [2.6, -448], [2.2, -458], [0, -470]];
+  function win(z, top, bottom, edge) {   // 1 between two depths, easing in and out
+    return THREE.MathUtils.smoothstep(z, bottom - edge, bottom + edge) * (1 - THREE.MathUtils.smoothstep(z, top - edge, top + edge));
+  }
+  function eyeAt(z) { return EYE - 1.15 * win(z, -252, -292, 8) - 0.5 * win(z, -440, -462, 6); }
+  function paceAt(z) {
+    return 1 - 0.45 * win(z, 4, -14, 6) - 0.4 * win(z, -118, -166, 8) - 0.4 * win(z, -252, -292, 8)
+             - 0.45 * win(z, -388, -406, 4) - 0.4 * win(z, -442, -460, 5);
+  }
+  const path = new THREE.CatmullRomCurve3(WP.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+  const PATH_LEN = path.getLength();
+  const ATTN = [
+    { p: new THREE.Vector3(0, 6, 0), r: 60, w: 0.6 },
+    { p: new THREE.Vector3(-10, 2.6, -150), r: 0, w: 0.5, wall: true },
+    { p: new THREE.Vector3(-9.5, 4.5, -186), r: 75, w: 0.55 },
+    { p: new THREE.Vector3(0, 5, -300), r: 40, w: 0.0 },
+    { p: new THREE.Vector3(0, 1.75, -400), r: 34, w: 0.85 },
+    { p: new THREE.Vector3(-2, 4.5, -456), r: 30, w: 0.6 }
+  ];
+  const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), look = new THREE.Vector3(), look2 = new THREE.Vector3(), sunOff = new THREE.Vector3(60, 25, 32);
+  function pathPos(u, out) {
+    path.getPointAt(THREE.MathUtils.clamp(u, 0, 1), out);
+    out.y = groundY(out.x, out.z) + eyeAt(out.z);
+    return out;
+  }
+  function pathLook(u, pos, out) {
+    pathPos(Math.min(u + 9 / PATH_LEN, 1), out);
+    out.y = pos.y - 0.15;
+    let best = 0, bp = null;
+    tmp2.copy(out).sub(pos).setY(0).normalize();
+    for (const a of ATTN) {
+      if (a.wall) {                       // along the long wall the gaze drifts toward its surface
+        const w = a.w * win(pos.z, -112, -168, 10);
+        if (w > best) { best = w; bp = a.p.set(-10, 2.4, pos.z - 7); }
+        continue;
+      }
+      const d = pos.distanceTo(a.p);
+      const ahead = THREE.MathUtils.smoothstep(tmp2.dot(look2.copy(a.p).sub(pos).setY(0).normalize()), -0.05, 0.45);
+      const w = a.w * ahead * (1 - THREE.MathUtils.smoothstep(d, a.r * 0.25, a.r));
+      if (w > best) { best = w; bp = a.p; }
+    }
+    if (bp) out.lerp(bp, best);
+    return out;
+  }
+
+  // ---------- music: quiet, tied to the walk ----------
+  const SPEED = reduce ? 1.3 : 2.29;
+  const TN = 600, TT = new Float32Array(TN + 1);   // seconds of walking to reach u = i / TN
+  (function () {
+    const p = new THREE.Vector3();
+    for (let i = 1; i <= TN; i++) {
+      path.getPointAt((i - 0.5) / TN, p);
+      TT[i] = TT[i - 1] + (PATH_LEN / TN) / (SPEED * paceAt(p.z));
+    }
+  })();
+  function walkTime(uu) {
+    const x = THREE.MathUtils.clamp(uu, 0, 1) * TN, i = Math.floor(x);
+    return i >= TN ? TT[TN] : TT[i] + (TT[i + 1] - TT[i]) * (x - i);
+  }
+  const VOL = 0.25;
+  function uAt(sec) {                                 // inverse of walkTime
+    if (sec <= 0) return 0;
+    if (sec >= TT[TN]) return 1;
+    let lo = 0, hi = TN;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (TT[mid] <= sec) lo = mid; else hi = mid; }
+    return (lo + (sec - TT[lo]) / (TT[hi] - TT[lo])) / TN;
+  }
+  const music = (function () {
+    const a = new Audio();
+    a.volume = 0;
+    let env = 0, on = false, want = false, ready = false, pendingAt = 0;
+    const play = () => { if (!ready) return; const r = a.play(); if (r && r.catch) r.catch(() => {}); };
+    // loaded whole, so seeking works on any server
+    fetch('audio/laube.mp3').then(r => r.blob()).then(b => {
+      a.src = URL.createObjectURL(b);
+      a.addEventListener('loadedmetadata', () => { ready = true; try { a.currentTime = pendingAt; } catch (e) {} if (want) play(); }, { once: true });
+    }).catch(() => {});
+    function at(sec) { pendingAt = sec; if (ready) { try { a.currentTime = sec; } catch (e) {} } }
+    return {
+      begin() { on = true; want = true; env = 0; at(0); play(); },
+      pause() { want = false; a.pause(); },
+      resume() { if (on) { want = true; play(); } },
+      seek(sec, playing) { on = true; at(Math.min(sec, 311)); want = playing; if (playing) play(); else a.pause(); },
+      restart() { env = 0; at(0); if (want) play(); },
+      // while the track plays, it keeps the time for the walk
+      clock() { return (ready && on && !a.paused && !a.seeking && a.readyState >= 2) ? a.currentTime : null; },
+      state() { return { t: +a.currentTime.toFixed(2), paused: a.paused, vol: +a.volume.toFixed(3), ready }; },
+      tick(dt, outFade) {
+        env = Math.min(1, env + dt / 3);
+        a.volume = VOL * env * (1 - outFade);
+      }
+    };
+  })();
+
+  // ---------- the walk ----------
+  const fwd = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  let u = 0;
+  const camQ = new THREE.Quaternion(), targetQ = new THREE.Quaternion(), m = new THREE.Matrix4();
+  pathPos(0, camera.position);
+  camera.lookAt(pathLook(0, camera.position, look));
+  camQ.copy(camera.quaternion);
+
+  // double-click or F: full screen. Space starts the walk, then pauses and resumes it.
+  function toggleFull() {
+    const el = document.documentElement;
+    if (!document.fullscreenElement) { el.requestFullscreen && el.requestFullscreen().catch(() => {}); }
+    else { document.exitFullscreen && document.exitFullscreen().catch(() => {}); }
+  }
+  renderer.domElement.addEventListener('dblclick', toggleFull);
+  let started = false, paused = false;
+  // site copy: a click or tap starts the walk (Space still pauses and resumes)
+  const hint = document.getElementById('enterHint');
+  function startWalk() { if (started) return; started = true; paused = false; fadeDir = -1; music.begin(); if (hint) hint.style.opacity = 0; veil.style.pointerEvents = 'none'; }
+  renderer.domElement.addEventListener('click', startWalk);
+  veil.addEventListener('click', startWalk);
+  addEventListener('keydown', e => {
+    if (e.key === 'f' || e.key === 'F') toggleFull();
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();
+      if (!started) { startWalk(); }
+      else { paused = !paused; paused ? music.pause() : music.resume(); }
+    }
+  });
+
+  // the progress bar: appears with the mouse, click or drag to move along the walk
+  const bar = document.getElementById('bar'), fill = document.getElementById('fill'), knob = document.getElementById('knob');
+  let idleT, scrubbing = false;
+  function wake() {
+    document.body.classList.remove('idle'); bar.classList.add('show'); clearTimeout(idleT);
+    idleT = setTimeout(() => { document.body.classList.add('idle'); if (!scrubbing && !bar.matches(':hover')) bar.classList.remove('show'); }, 2200);
+  }
+  addEventListener('pointermove', wake);
+  function seekTo(uu) {
+    u = THREE.MathUtils.clamp(uu, 0, 0.9995);
+    restarting = false; fadeDir = 0; fade = 0; veil.style.opacity = 0;
+    if (!started) { started = true; paused = false; }
+    music.seek(walkTime(u), !paused && !scrubbing);
+    pathPos(u, camera.position); pathLook(u, camera.position, look);
+    m.lookAt(camera.position, look, up); camQ.setFromRotationMatrix(m); camera.quaternion.copy(camQ);
+  }
+  function seekFromPointer(e) {
+    const r = bar.getBoundingClientRect();
+    seekTo((e.clientX - r.left) / r.width);
+  }
+  bar.addEventListener('pointerdown', e => { scrubbing = true; bar.classList.add('drag'); bar.setPointerCapture(e.pointerId); seekFromPointer(e); });
+  bar.addEventListener('pointermove', e => { if (scrubbing) seekFromPointer(e); });
+  bar.addEventListener('pointerup', () => { scrubbing = false; bar.classList.remove('drag'); wake(); music.seek(walkTime(u), !paused); });
+  bar.addEventListener('pointercancel', () => { scrubbing = false; bar.classList.remove('drag'); });
+
+  // ---------- loop control ----------
+  let fade = 1, fadeDir = 0, restarting = false;   // white and still until Space
+  const clock = new THREE.Clock();
+  let t = 0;
+  let frames = 0;
+  window.__state = () => ({ u: +u.toFixed(4), z: +camera.position.z.toFixed(2), frames, fade: +fade.toFixed(2), started, paused });
+  window.__seek = uu => seekTo(uu);
+  window.__music = () => music.state();
+
+  function resize() {
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize); resize();
+
+  function frame() {
+    const dt0 = Math.min(clock.getDelta(), 0.1);
+    const dt = (started && !paused && !scrubbing) ? dt0 : 0;
+    frames++;
+    t += dt;
+
+    const speed = SPEED * paceAt(camera.position.z);
+    const mt = restarting ? null : music.clock();
+    if (mt !== null && dt > 0) u = uAt(mt);
+    else u += speed * dt / PATH_LEN;
+    if (u >= 1 && !restarting) { restarting = true; fadeDir = 1; }
+    u = Math.min(u, 1);
+    pathPos(u, tmp);
+    pathLook(u, tmp, look);
+    m.lookAt(tmp, look, up); targetQ.setFromRotationMatrix(m);
+    camQ.slerp(targetQ, 1 - Math.exp(-dt0 * 1.3));
+    camera.position.copy(tmp);
+    camera.quaternion.copy(camQ);
+    // a slow breath in the walk
+    camera.position.y += Math.sin(t * 0.9) * 0.025;
+
+    // fade from white at the start and between loops
+    if (fadeDir !== 0) {
+      fade = THREE.MathUtils.clamp(fade + fadeDir * dt / (fadeDir > 0 ? 2.8 : 5), 0, 1);
+      if (fadeDir > 0 && fade >= 1) {
+        u = 0; pathPos(0, camera.position); camera.lookAt(pathLook(0, camera.position, look)); camQ.copy(camera.quaternion);
+        restarting = false; fadeDir = -1; music.restart();
+      } else if (fadeDir < 0 && fade <= 0) fadeDir = 0;
+      veil.style.opacity = fade;
+    }
+
+    music.tick(dt, restarting ? fade : 0);
+    atmosphere(camera.position.z);
+
+    // the hidden force wanders a few steps ahead
+    camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    right.set(-fwd.z, 0, fwd.x);
+    forceU.value.copy(camera.position).addScaledVector(fwd, 13 + 4 * Math.sin(t * 0.21)).addScaledVector(right, Math.sin(t * 0.33) * 7);
+    forceAmp.value = reduce ? 0 : 0.42 * Math.max(0, Math.sin(t * 0.17));
+
+    // glows breathe slowly
+    const br = 0.9 + 0.1 * Math.sin(t * 0.8);
+    glow2.scale.setScalar(16 * br); glow4.scale.setScalar(7 * br);
+
+    fill.style.width = (u * 100) + '%'; knob.style.left = (u * 100) + '%';
+    bar.setAttribute('aria-valuenow', Math.round(u * 100));
+
+    sun.position.copy(camera.position).add(sunOff);
+    sun.target.position.copy(camera.position);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+if (document.body) startWorld(); else addEventListener('DOMContentLoaded', startWorld);
+</script>
