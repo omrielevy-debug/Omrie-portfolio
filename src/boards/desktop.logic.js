@@ -601,7 +601,7 @@ if (Math.abs(el.currentTime - t) > 0.03) { try { el.currentTime = t; } catch (e)
 }
 skimTo(f) { this.skimWant = f; this.skimSeek(); }
 scrubVals(ph, st, g, tracks, cur) {
-const on = ph === 'timeline' && st.mode === 'mouse' && !!cur && cur.kind !== 'next';
+const on = ph === 'timeline' && st.mode === 'mouse' && !!cur && cur.kind !== 'next' && cur.kind !== 'about' && cur.kind !== 'contact';
 if (!on) return { scrubOn: false, svLeft: 0, svTop: 0, svColor: '', svTrack: '', svTC: '', svBg: 'none', svName: '', svFrame: '', svPct: 0, svVid: '', skimRef: (el) => this.skimRef(el) };
 const tr = tracks[st.ti];
 const f = Math.max(0, Math.min(0.999, (st.x - cur.start) / cur.len));

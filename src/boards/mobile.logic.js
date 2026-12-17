@@ -628,7 +628,7 @@ openCur: () => this.openClip(this.find(this.state.ti, this.state.x), this.state.
 preTimeline: (ph === 'intro' || ph === 'cruise' || ph === 'approach') && !st.boxSeq,
 onGround: ph === 'timeline' || ph === 'page', takeOffShow: ph === 'timeline' && !st.boxSeq, isPageTop: ph === 'page', boxSeqOn: !!st.boxSeq, boxStaticOp: st.boxAnim ? 0 : 1, boxAnimOp: st.boxAnim ? 1 : 0, boxBlinkCls: st.boxBlink ? 'abl' : '', setBoxSpr: (el) => this.setBoxSpr(el),
 showHint: onTl && !st.moved,
-showPreview: pvOn && !(st.pan > 4),
+showPreview: pvOn && !(st.pan > 4), pvThumb: !(cur && (cur.kind === 'about' || cur.kind === 'contact')),
 pvColor: ptr2 ? ptr2.color : '#FF6B2C', pvTrack: ptr2 ? ptr2.id + ' · ' + (ptr2.sub || '').toUpperCase() : '',
 pvTC: '00:00:' + String(Math.floor(((k6 + 0.5) / 6) * (cur ? cur.len : 0))).padStart(2, '0') + ':00',
 pvBg: ptr2 ? (cur.thumbs && cur.thumbs[k6] ? 'url(' + cur.thumbs[k6] + ')' : cur.image ? 'url(' + cur.image + ')' : 'linear-gradient(' + (110 + k6 * 38) + 'deg, ' + ptr2.color + '55 0%, #0E1B2C ' + (45 + k6 * 6) + '%, ' + ptr2.color + '22 100%)') : 'none',
