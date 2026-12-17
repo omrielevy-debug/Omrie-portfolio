@@ -8,7 +8,7 @@ this.state = { lang: 'en', phase: 'intro', sx: 0, sy: 0, view: 0, ti: 2, x: 6, f
 this.stage = null;
 this.timers = [];
 }
-onVis() { const vids = [this.monVid].concat(Object.values(this.gridEls || {})); if (document.hidden) { this.hidPlay = vids.filter((v) => v && !v.paused); this.hidPlay.forEach((v) => { try { v.pause(); } catch (err) {} }); this.acWas = !!(this.ac && this.ac.state === 'running'); if (this.acWas) { try { this.ac.suspend(); } catch (err) {} } } else { if (this.ac && this.acWas) { try { this.ac.resume(); } catch (err) {} } (this.hidPlay || []).forEach((v) => { if (v && v.isConnected && this.state.phase === 'page') { const p = v.play(); if (p && p.catch) p.catch(() => {}); } }); this.hidPlay = []; } }
+onVis() { const vids = [this.monVid, this.voiceEl].concat(Object.values(this.gridEls || {})); if (document.hidden) { this.hidPlay = vids.filter((v) => v && !v.paused); this.hidPlay.forEach((v) => { try { v.pause(); } catch (err) {} }); this.acWas = !!(this.ac && this.ac.state === 'running'); if (this.acWas) { try { this.ac.suspend(); } catch (err) {} } } else { if (this.ac && this.acWas) { try { this.ac.resume(); } catch (err) {} } (this.hidPlay || []).forEach((v) => { if (v && v.isConnected && this.state.phase === 'page') { const p = v.play(); if (p && p.catch) p.catch(() => {}); } }); this.hidPlay = []; } }
 componentDidMount() { this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
 this.wheelH = (e) => {
 const ph = this.state.phase;
@@ -444,9 +444,11 @@ this.boxT = setTimeout(() => { this.setState({ boxBlink: false, boxAnim: true })
 const step = (now) => { const i = Math.min(M.n - 1, Math.floor((now - t0) / 1000 * M.fps)); const el = this.boxSpr; if (el) el.style.backgroundPosition = (-(i % M.cols) * el.offsetWidth) + 'px ' + (-Math.floor(i / M.cols) * el.offsetHeight) + 'px';
 if (i < M.n - 1) { this.boxRaf = requestAnimationFrame(step); } else { this.boxRun = false; this.setState({ boxSeq: false, boxAnim: false }); } };
 this.boxRaf = requestAnimationFrame(step); }, 1500); }
-closePage() { clearTimeout(this.autoT); [this.monVid].concat(Object.values(this.gridEls || {})).forEach((v) => { if (v && v.pause) { try { v.pause(); } catch (err) {} } }); this.setState({ phase: 'timeline' }); }
+closePage() { clearTimeout(this.autoT); this.voiceStop(); [this.monVid].concat(Object.values(this.gridEls || {})).forEach((v) => { if (v && v.pause) { try { v.pause(); } catch (err) {} } }); this.setState({ phase: 'timeline' }); }
 isOpenClip(c, ti) { const o = this.state.open; return !!(o && this.state.phase === 'page' && o.ti === ti && o.start === c.start && o.name === c.name); }
-openClip(c, ti) {
+voiceToggle() { if (!this.voiceEl) { const a = new Audio('/media/about/voice.mp3'); a.preload = 'auto'; a.addEventListener('timeupdate', () => this.setState({ voiceT: a.currentTime })); a.addEventListener('ended', () => this.setState({ voiceOn: false, voiceT: 0 })); this.voiceEl = a; } const a = this.voiceEl; if (a.paused) { const p = a.play(); if (p && p.catch) p.catch(() => {}); this.setState({ voiceOn: true }); } else { a.pause(); this.setState({ voiceOn: false }); } }
+voiceStop() { if (this.voiceEl) { try { this.voiceEl.pause(); this.voiceEl.currentTime = 0; } catch (err) {} } if (this.state.voiceOn || this.state.voiceT) this.setState({ voiceOn: false, voiceT: 0 }); }
+openClip(c, ti) { this.voiceStop(); if (c && c.kind === 'about') this.voiceToggle();
 if (!c) return;
 clearTimeout(this.autoT); this.autoT = setTimeout(() => this.autoPlay(), 1300);
 this.sfx('open');
@@ -552,7 +554,7 @@ hasPrev: !!prev, hasNext: !!next, prevName: prev ? prev.name : '', nextName: nex
 goPrev: () => { if (prev) this.openClip(prev, o.ti); },
 goNext: () => { if (next) this.openClip(next, o.ti); },
 isAbout: kind === 'about', bodyCol: kind === 'about' ? '#FFFFFF' : '#C9D4DF', isContact: kind === 'contact', isNext: kind === 'next',
-hasCta: kind === 'about' || kind === 'contact', pageCta: ctas[kind] || '',
+hasCta: kind === 'about' || kind === 'contact', pageCta: (kind === 'about' && st.voiceOn) ? '❚❚ PAUSE' : (ctas[kind] || ''), voiceClock: (() => { const t = Math.floor(st.voiceT || 0); return '00:' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); })() + ' / 00:01:11', voiceX: Math.min(498, (st.voiceT || 0) / 71 * 500).toFixed(1), ctaClick: () => { const oo = this.state.open; if (oo && oo.kind === 'about') this.voiceToggle(); }, 
 sent: !!st.sent, notSent: !st.sent, send: () => this.setState({ sent: true })
 };
 }
