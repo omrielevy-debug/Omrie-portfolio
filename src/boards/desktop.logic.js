@@ -9,7 +9,7 @@ this.stage = null;
 this.timers = [];
 }
 onVis() { const vids = [this.monVid, this.voiceEl].concat(Object.values(this.gridEls || {})); if (document.hidden) { this.hidPlay = vids.filter((v) => v && !v.paused); this.hidPlay.forEach((v) => { try { v.pause(); } catch (err) {} }); this.acWas = !!(this.ac && this.ac.state === 'running'); if (this.acWas) { try { this.ac.suspend(); } catch (err) {} } } else { if (this.ac && this.acWas) { try { this.ac.resume(); } catch (err) {} } (this.hidPlay || []).forEach((v) => { if (v && v.isConnected && this.state.phase === 'page') { const p = v.play(); if (p && p.catch) p.catch(() => {}); } }); this.hidPlay = []; } }
-componentDidMount() { this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
+componentDidMount() { this.layoutLoad(); this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
 this.wheelH = (e) => {
 const ph = this.state.phase;
 if (ph !== 'timeline' && ph !== 'page') return;
@@ -427,13 +427,19 @@ doTrim(mx, pxs) {
 const t = this.trim; if (!t) return;
 if (t.x0 == null) t.x0 = mx;
 const du = Math.round((mx - t.x0) / pxs * 25) / 25; const MIN = 5;
-if (t.edge === 'M') { t.c.start = Math.max(t.lo, Math.min(t.hi - t.l0, t.s0 + du)); }
+if (t.edge === 'M') { t.c.start = Math.max(0, Math.min(300 - t.l0, t.s0 + du)); }
 else if (t.edge === 'L') { const ns = Math.max(t.lo, Math.min(t.s0 + t.l0 - MIN, t.s0 + du)); t.c.start = ns; t.c.len = t.s0 + t.l0 - ns; }
 else { const ne = Math.max(t.s0 + MIN, Math.min(t.hi, t.s0 + t.l0 + du)); t.c.len = ne - t.s0; }
 const sec = Math.round(t.edge === 'M' ? t.c.start : t.c.len); if (sec !== t.lastS) { t.lastS = sec; this.sfx('tick'); }
 this.setState({ trimTick: (this.state.trimTick || 0) + 1 });
 }
-trimDone() { this.trim = null; this.trimEnd = Date.now(); this.setState({ trimK: null }); }
+layoutKeyed() { const D = this.data(); const out = {}; D.forEach((tr, ti) => tr.clips.forEach((c, ci) => { out[ti + ':' + ci + ':' + c.name] = [Math.round(c.start * 25) / 25, Math.round(c.len * 25) / 25]; })); return out; }
+layoutLoad() { try { fetch('/api/layout', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (!j || !j.layout || this.trim) return; const D = this.data(); let n = 0; Object.keys(j.layout).forEach((k) => { const p = k.split(':'); const ti = +p[0], ci = +p[1], nm = p.slice(2).join(':'); const v = j.layout[k]; const c = D[ti] && D[ti].clips[ci]; if (!c || c.name !== nm || !Array.isArray(v)) return; if (c.start !== v[0] || c.len !== v[1]) { c.start = v[0]; c.len = v[1]; n++; } }); if (n) this.setState({ layoutV: (this.state.layoutV || 0) + 1 }); }).catch(() => {}); } catch (err) {} }
+layoutSave() { try { fetch('/api/layout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layout: this.layoutKeyed() }) }).catch(() => {}); } catch (err) {} }
+swapDrop(t) { const tr = this.data()[t.ti]; const c = t.c; const others = tr.clips.filter((k) => k !== c); const mid = c.start + c.len / 2; const target = others.find((k) => k.kind !== 'next' && mid >= k.start && mid <= k.start + k.len);
+if (target) { const list = tr.clips.filter((k) => k.kind !== 'next'); const before = new Map(tr.clips.map((k) => [k, k === c ? t.s0 : k.start])); const orig = list.map((k) => ({ k: k, s: before.get(k) })).sort((a, b) => a.s - b.s); const order = orig.map((o) => o.k); const i = order.indexOf(c), j = order.indexOf(target); order[i] = target; order[j] = c; let ok = true; order.forEach((k, n) => { let s = orig[n].s; if (n > 0) { const pv = order[n - 1]; s = Math.max(s, pv.start + pv.len + 1); } k.start = s; if (s + k.len > 300) ok = false; }); const nexts = tr.clips.filter((k) => k.kind === 'next'); if (ok && nexts.some((x) => order.some((k) => k.start < x.start + x.len && k.start + k.len > x.start))) ok = false; if (!ok) { tr.clips.forEach((k) => { k.start = before.get(k); }); } else { this.sfx('tick'); } return; }
+if (others.some((k) => c.start < k.start + k.len && c.start + c.len > k.start)) c.start = t.s0; }
+trimDone() { const t = this.trim; if (t && t.edge === 'M') this.swapDrop(t); this.trim = null; this.trimEnd = Date.now(); this.setState({ trimK: null }); if (t && (t.c.start !== t.s0 || t.c.len !== t.l0)) this.layoutSave(); }
 trimVals(pxs, g) {
 const t = this.trim;
 if (!t || !this.state.trimK) return { ttOn: false };
