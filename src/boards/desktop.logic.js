@@ -383,7 +383,7 @@ if (st.shot === 3) {
 
   const K = 0.4, S = 1 / K;
   const D = this.data();
-  out.wTracks = D.map((tr) => ({ id: tr.id, sub: tr.sub, color: tr.color, clips: tr.clips.map((c) => { const isNext = c.kind === 'next'; return { name: c.name, left: c.start * PZ, w: c.len * PZ, bg: isNext ? 'transparent' : tr.bg, fg: isNext ? tr.color : '#F4F1EA', outline: isNext ? '2px dashed ' + tr.color : '0 solid transparent', audio: !!c.audio, video: !c.audio && !isNext, thumb: c.image ? 'url(' + c.image + ') center/cover no-repeat' : tr.thumb }; }) }));
+  out.wTracks = D.map((tr) => ({ id: tr.id, sub: tr.sub, color: tr.color, clips: tr.clips.map((c) => { const isNext = c.kind === 'next'; return { name: c.name, left: c.start * PZ, w: c.len * PZ, bg: isNext ? 'transparent' : tr.bg, fg: isNext ? tr.color : '#F4F1EA', outline: isNext ? '2px dashed ' + tr.color : '0 solid transparent', audio: false, video: !c.audio && !isNext, thumb: c.image ? 'url(' + c.image + ') center/cover no-repeat' : tr.thumb }; }) }));
   out.wTicks = Array.from({ length: 16 }, (_, i) => i * 5).map((t) => ({ left: t * PZ, h: t % 20 === 0 ? TKB : (t % 10 === 0 ? 12 : 6), label: t % 20 === 0 ? '0' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') : '' }));
   out.wK = K; out.wTlH = TLH; out.wHead = HEAD;
   const pw = Math.round(RW * K0), ph2 = Math.round(RH * K0);
@@ -789,7 +789,7 @@ const missed = airKeys[ck] && !caughtCk[ck];
 const caught = !!caughtCk[ck];
 return {
 name: (caught ? '✦ ' : '') + c.name, thumb: c.image ? 'url(' + c.image + ') center/cover no-repeat' : tr.thumb, op: missed && !on ? 0.4 : 1,
-left: c.start * this.pz(), w: c.len * this.pz(), audio: !!c.audio && big, video: !c.audio && !isNext && big, fg: isNext ? tr.color : '#F4F1EA',
+left: c.start * this.pz(), w: c.len * this.pz(), audio: false, video: !c.audio && !isNext && big, fg: isNext ? tr.color : '#F4F1EA',
 bg: isNext ? (on ? 'rgba(255,255,255,0.08)' : 'transparent') : (on ? tr.color : tr.bg),
 outline: isNext ? (on ? '3px dashed #FF6B2C' : '2px dashed ' + tr.color) : on ? '3px solid #FF6B2C' : (missed ? '1px dashed ' + tr.color : (caught ? '2px solid ' + tr.color : '0 solid transparent')),
 glow: on ? '0 0 24px rgba(255,107,44,0.5)' : (caught ? '0 0 16px ' + tr.color : 'none'),
