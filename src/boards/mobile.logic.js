@@ -96,7 +96,7 @@ if (changed) upd.got = got;
 if (newly.length) { this.sfx('catch'); const first = caught === 0; setTimeout(() => this.bc(first ? 'first' : ['build', 'design', 'video'][newly[0].ti], first), 0); }
 if (ph === 'cruise' && tnow - (this.bcLast || tnow) > 9000) setTimeout(() => this.bc('idle'), 0);
 if ((ph === 'intro' || ph === 'cruise') && st.tsx != null) {
-const k = 1 - Math.exp(-dt / 90);
+const k = 1 - Math.exp(-dt / 40);
 const nsx = st.sx + (st.tsx - st.sx) * k, nsy = st.sy + (st.tsy - st.sy) * k;
 const vy = dt > 0 ? (nsy - st.sy) / dt : 0;
 const pt = Math.max(-12, Math.min(12, vy * 22));
@@ -265,7 +265,7 @@ const tot = Math.max(0, Math.min(3000 + (st.phase === 'timeline' ? (st.twOpen ? 
 this.setState({ x: Math.min(300, tot / 10), pan: Math.max(0, tot - 3000), moved: true, smooth: false, twOpen: !!st.twOpen && tot - 3000 > 300 });
 }
 playGreet() { if (this.greeted || !this.ac || this.state.mute) return; this.greeted = true; const ac = this.ac; [['/media/tower/greet/david.mp3', 0.1], ['/media/tower/greet/jasmine.mp3', 0.95], ['/media/tower/greet/greg.mp3', 1.4]].forEach((g) => this.loadVoice(g[0], (buf) => { if (this.state.mute) return; const sn = ac.createBufferSource(); sn.buffer = buf; const gn = ac.createGain(); gn.gain.value = 0.5; sn.connect(gn); gn.connect(this.master); sn.start(ac.currentTime + g[1]); })); }
-wideGeo(st) { const K0 = 0.4; const fH = this.vH(); const cl = (v, a, b) => Math.max(a, Math.min(b, v)); const tly = Math.round(fH * 0.60); const twX = Math.round(164 + (307 - 8) * K0), twW = Math.round(150 * K0), twY = Math.round(tly + (384 - 432) * K0), twH = Math.round(425 * K0); const s0 = this.w3s || { sx: st.sx || 0, sy: st.sy || 0 }; const rcx0 = 40 + s0.sx + 85, rcy0 = this.ly(360) + s0.sy + 45; const y1 = Math.round(fH * 0.14), y2 = Math.round(fH * 0.55); const p0x = cl(rcx0, 30, 115), p0y = cl(rcy0, y1, y2); const drift = 5 * Math.max(0, Date.now() - (this.shotT || Date.now())) / 1000; return { ox: twX + twW * 0.507, oy: twY + twH * 0.153, pcx: cl(p0x + ((st.sx || 0) - s0.sx) * K0 + drift, 30, 115), pcy: cl(p0y + ((st.sy || 0) - s0.sy) * K0, y1, y2), rcx0: rcx0, rcy0: rcy0, p0x: p0x, p0y: p0y }; }
+wideGeo(st) { const K0 = 0.4; const fH = this.vH(); const cl = (v, a, b) => Math.max(a, Math.min(b, v)); const tly = Math.round(fH * 0.60); const twX = Math.round(164 + (307 - 8) * K0), twW = Math.round(150 * K0), twY = Math.round(tly + (384 - 432) * K0), twH = Math.round(425 * K0); const s0 = this.w3s || { sx: st.sx || 0, sy: st.sy || 0 }; const rcx0 = 40 + s0.sx + 85, rcy0 = this.ly(360) + s0.sy + 45; const y1 = Math.round(fH * 0.14), y2 = Math.round(fH * 0.55); const p0x = cl(rcx0, 30, 115), p0y = cl(rcy0, y1, y2); const drift = 5 * Math.max(0, Date.now() - (this.shotT || Date.now())) / 1000; return { ox: twX + twW * 0.507, oy: twY + twH * 0.153, pcx: cl(p0x + ((st.sx || 0) - s0.sx) * 0.7 + drift, 30, 115), pcy: cl(p0y + ((st.sy || 0) - s0.sy) * 0.7, y1, y2), rcx0: rcx0, rcy0: rcy0, p0x: p0x, p0y: p0y }; }
 wideLock() { if (this.locked3 || this.state.shot !== 3) return; this.locked3 = true; this.setState({ wb: 3 }); this.sfx('lock');
 this.later(() => { this.shotT2 = Date.now(); this.setState({ shot: 2, w3: 0, wb: 0, bA: null }); this.sfx('cut'); this.sfx('rec'); }, 1100);
 this.later(() => this.playGreet(), 1200);
@@ -573,7 +573,7 @@ let px, py, ptr;
 if (ph === 'intro') { px = 130 + st.sx; py = 465 + st.sy; ptr = 'none'; }
 else if (ph === 'cruise') { px = 40 + st.sx; py = this.ly(360) + st.sy; ptr = st.steered ? 'width 1.6s ease, height 1.6s ease' : 'left 2.4s ease-in-out, top 2.4s ease-in-out, width 1.6s ease, height 1.6s ease'; }
 else if (ph === 'approach') { const k = keyPos(); px = k.x; py = k.y; ptr = 'left 4s cubic-bezier(.45,.05,.35,1), top 4s cubic-bezier(.5,0,.3,1), width 3.6s ease, height 3.6s ease'; }
-else { const k = keyPos(); px = k.x; py = k.y; ptr = st.smooth === false ? 'top .3s ease-out, width .9s ease, height .9s ease' : 'left .35s ease-out, top .3s ease-out, width .9s ease, height .9s ease'; }
+else { const k = keyPos(); px = k.x; py = k.y; ptr = st.smooth === false ? 'top .18s ease-out, width .9s ease, height .9s ease' : 'left .18s ease-out, top .18s ease-out, width .9s ease, height .9s ease'; }
 const air = ph === 'intro' || ph === 'cruise';
 let pLeft = 8, pTrans = 'left .6s ease, opacity .5s ease, top .9s cubic-bezier(.65,0,.35,1), height .9s cubic-bezier(.65,0,.35,1)';
 if (air) { pLeft = 420; pTrans = 'none'; }
