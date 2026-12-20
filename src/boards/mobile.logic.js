@@ -572,13 +572,13 @@ const tracks = this.data();
 const cur = this.find(st.ti, st.x);
 const gg = this.geom(ph === 'approach' ? 'timeline' : ph);
 const lane = (ti) => gg.top + gg.ruler + ti * gg.rh;
-const W = ph === 'intro' ? 230 : (ph === 'cruise' ? 170 : (ph === 'page' ? 44 : 84));
+const W = ph === 'intro' ? 143 : (ph === 'cruise' ? 170 : (ph === 'page' ? 44 : 84));
 const H = Math.round(W * 180 / 340);
 const vw = Math.max(0, Math.min(300 - 31.8, st.x - 15.9));
 const headS = (st.x - vw) * 10;
 const keyPos = () => ({ x: 8 + 56 + headS - W / 2, y: lane(st.ti) + gg.rh / 2 - H * 0.95 });
 let px, py, ptr;
-if (ph === 'intro') { px = 130 + st.sx; py = 465 + st.sy; ptr = 'none'; }
+if (ph === 'intro') { px = 193 + st.sx; py = 273 + st.sy; ptr = 'none'; }
 else if (ph === 'cruise') { px = 40 + st.sx; py = this.ly(360) + st.sy; ptr = st.steered ? 'width 1.6s ease, height 1.6s ease' : 'left 2.4s ease-in-out, top 2.4s ease-in-out, width 1.6s ease, height 1.6s ease'; }
 else if (ph === 'approach') { const k = keyPos(); px = k.x; py = k.y; ptr = 'left 4s cubic-bezier(.45,.05,.35,1), top 4s cubic-bezier(.5,0,.3,1), width 3.6s ease, height 3.6s ease'; }
 else { const k = keyPos(); px = k.x; py = k.y; ptr = st.smooth === false ? 'top .18s ease-out, width .9s ease, height .9s ease' : 'left .18s ease-out, top .18s ease-out, width .9s ease, height .9s ease'; }

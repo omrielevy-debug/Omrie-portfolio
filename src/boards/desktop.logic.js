@@ -663,7 +663,7 @@ const keyPos = (gg, W, H) => ({ x: 180 + (st.x - st.view) * this.pz() - W / 2, y
 const W = ph === 'intro' ? 380 : (ph === 'cruise' ? 300 : (ph === 'page' ? 64 : 130));
 const H = Math.round(W * 180 / 340);
 let px, py, ptr;
-if (ph === 'intro') { px = 620 + st.sx; py = 260 + st.sy; ptr = 'none'; }
+if (ph === 'intro') { px = 423 + st.sx; py = 301 + st.sy; ptr = 'none'; }
 else if (ph === 'cruise') { px = 160 + st.sx; py = 280 + st.sy; ptr = st.steered ? 'width 1.6s ease, height 1.6s ease' : 'left 2.4s ease-in-out, top 2.4s ease-in-out, width 1.6s ease, height 1.6s ease'; }
 else if (ph === 'approach') { const k = keyPos(gt, W, H); px = k.x; py = k.y; ptr = 'left 4s cubic-bezier(.45,.05,.35,1), top 4s cubic-bezier(.5,0,.3,1), width 3.6s ease, height 3.6s ease'; }
 else if (ph === 'page') { const k = keyPos(g, W, H); px = k.x; py = k.y; ptr = 'left .9s cubic-bezier(.65,0,.35,1), top .9s cubic-bezier(.65,0,.35,1), width .9s ease, height .9s ease'; }
