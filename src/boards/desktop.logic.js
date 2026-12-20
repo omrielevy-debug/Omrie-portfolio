@@ -9,7 +9,10 @@ this.stage = null;
 this.timers = [];
 }
 onVis() { const vids = [this.monVid, this.voiceEl].concat(Object.values(this.gridEls || {})); if (document.hidden) { this.hidPlay = vids.filter((v) => v && !v.paused); this.hidPlay.forEach((v) => { try { v.pause(); } catch (err) {} }); this.acWas = !!(this.ac && this.ac.state === 'running'); if (this.acWas) { try { this.ac.suspend(); } catch (err) {} } } else { if (this.ac && this.acWas) { try { this.ac.resume(); } catch (err) {} } (this.hidPlay || []).forEach((v) => { if (v && v.isConnected && this.state.phase === 'page') { const p = v.play(); if (p && p.catch) p.catch(() => {}); } }); this.hidPlay = []; } }
-componentDidMount() { this.layoutLoad(); this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
+adminCheck() { try { fetch('/api/login', { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.authed) this.setState({ isAdmin: true }); }).catch(() => {}); } catch (err) {} }
+saveDefault() { if (this.state.saveSt === 'saving') return; this.setState({ saveSt: 'saving' }); const D = this.data(); const fail = (m) => { this.setState({ saveSt: 'error', saveMsg: m }); clearTimeout(this.saveT); this.saveT = setTimeout(() => this.setState({ saveSt: null }), 6000); };
+fetch('/api/content', { cache: 'no-store', credentials: 'same-origin' }).then((r) => r.json().then((j) => ({ ok: r.ok, j: j }))).then(({ ok, j }) => { if (!ok || !j.content) throw new Error((j && j.error) || 'not signed in'); const c = j.content; let n = 0; (c.tracks || []).forEach((tr, ti) => (tr.clips || []).forEach((k, ci) => { const m = D[ti] && D[ti].clips[ci]; if (m && m.name === k.name) { k.start = Math.round(m.start * 25) / 25; k.len = Math.round(m.len * 25) / 25; n++; } })); if (!n) throw new Error('nothing matched'); return fetch('/api/content', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: c, sha: j.sha, message: 'Arrange the timeline from the site' }) }); }).then((r) => r.json().then((j) => ({ ok: r.ok, j: j }))).then(({ ok, j }) => { if (!ok) throw new Error((j && j.error) || 'save failed'); this.setState({ saveSt: 'done' }); clearTimeout(this.saveT); this.saveT = setTimeout(() => this.setState({ saveSt: null }), 8000); }).catch((e) => fail(String((e && e.message) || e))); }
+componentDidMount() { this.layoutLoad(); this.adminCheck(); this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
 this.wheelH = (e) => {
 const ph = this.state.phase;
 if (ph !== 'timeline' && ph !== 'page') return;
@@ -826,7 +829,7 @@ isAbout: !!(o && o.kind === 'about'), bodyCol: (o && o.kind === 'about') ? '#FFF
 send: () => this.setState({ sent: true }),
 pageColor: o ? tracks[o.ti].color : '#FF6B2C',
 ...this.pageVals(o, tracks),
-planeClass: ph === 'intro' ? 'fly' : '',
+planeClass: ph === 'intro' ? 'fly' : '', adminBtnOn: !!st.isAdmin && ph === 'timeline', adminLbl: st.saveSt === 'saving' ? 'SAVING…' : (st.saveSt === 'done' ? 'SAVED ✓ LIVE IN ~1 MIN' : (st.saveSt === 'error' ? 'NOT SAVED: ' + (st.saveMsg || '') : 'SAVE AS DEFAULT')), adminCol: st.saveSt === 'error' ? '#FF6B6B' : (st.saveSt === 'done' ? '#7FD88F' : '#FF6B2C'), saveDef: () => this.saveDefault(),  fgClip: ph === 'intro' ? 'inset(0 0 0 -1500px)' : 'inset(0)', fgMask: ph === 'intro' ? 'none' : 'linear-gradient(to right, transparent 0, #000 70px, #000 1370px, transparent 1440px)',
 planeTrans: ptr, planeOp: st.shot === 3 && ph === 'cruise' ? 0 : 1,
 px: Math.round(px), py: Math.round(py), pw: W, ph: H,
 ...this.camVals(ph, st, px, py, W, H),
