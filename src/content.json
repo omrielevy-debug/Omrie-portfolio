@@ -5,7 +5,8 @@
     "last": "LEVY",
     "tagline": "AI CREATIVE TECHNOLOGIST · BUILD · VIDEO · DESIGN ·",
     "subtitle": "I tell stories, build tools and explore what’s possible when creativity meets technology.",
-    "instagram": "https://www.instagram.com/omri.l_/"
+    "instagram": "https://www.instagram.com/omri.l_/",
+    "linkedin": "https://www.linkedin.com/in/omrie-levy-934910215/"
   },
   "tracks": [
     {
@@ -76,7 +77,8 @@
           "kind": "design",
           "body": "",
           "embed": "/territory/",
-          "image": "/territory/poster.jpg"
+          "image": "/territory/poster.jpg",
+          "seo": "An interactive 3D world — a slow walk through sand, plaster walls and light, built to be played in the browser."
         },
         {
           "name": "Everything Fits in the Bag",
@@ -97,7 +99,8 @@
               "video": "/media/design/museum.mp4",
               "image": "/media/design/museum.jpg"
             }
-          ]
+          ],
+          "seo": "An interactive 3D piece about a plastic bag that holds an entire world, seen through six live views, alongside a short film of the bag's museum, where bags are displayed like relics."
         },
         {
           "name": "[DESIGN PROJECT]",
@@ -199,7 +202,8 @@
               "video": "/media/fashion/solch.mp4",
               "image": "/media/fashion/solch.jpg"
             }
-          ]
+          ],
+          "seo": "Fashion campaign videos I shot and edited: Ruby Star (2022), Oak and Luna (2022) and SOLCH (2023)."
         },
         {
           "name": "A TATTOO OF A STORY",
@@ -276,7 +280,8 @@
           "kind": "video",
           "body": "[ONE-LINE DESCRIPTION]",
           "video": "/media/ai/ai-03.mp4",
-          "image": "/media/ai/ai-03.jpg"
+          "image": "/media/ai/ai-03.jpg",
+          "seo": "A short AI film."
         }
       ]
     },

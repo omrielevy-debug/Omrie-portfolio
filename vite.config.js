@@ -27,6 +27,104 @@ function devApi() {
   };
 }
 
+
+// Builds what search and AI engines read (they don't run the app's JavaScript):
+// title, description, share tags, structured data, a text version of the site inside #root
+// (React replaces it on load; it stays visually hidden meanwhile), and /llms.txt.
+// Everything comes from src/content.json, so admin edits flow through on the next build.
+const SITE = 'https://omrie-portfolio.vercel.app';
+const TRACK_LABELS = { BUILD: 'Build — Products', V2: 'Design', V1: 'Video / AI', A1: 'About' };
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const clean = (t) => String(t || '').replace(/\[[^\]]*\]/g, '').replace(/[ \t]+\n/g, '\n').trim();
+const isPlaceholder = (t) => /^\s*\[.*\]\s*$/.test(String(t || ''));
+
+function seoData() {
+  const c = JSON.parse(fs.readFileSync('src/content.json', 'utf8'));
+  const s = c.site || {};
+  const name = [s.first, s.last].filter(Boolean).map((w) => w[0] + w.slice(1).toLowerCase()).join(' ');
+  const roles = clean((s.tagline || '').replace(/\s*·\s*$/, '')).toLowerCase().replace(/(^|\s|·\s)(\w)/g, (m, a, b) => a + b.toUpperCase()).replace(/\bAi\b/g, 'AI');
+  const sameAs = [s.linkedin, s.instagram].filter(Boolean);
+  const work = [];
+  let about = '';
+  for (const tr of c.tracks || []) {
+    for (const k of tr.clips || []) {
+      if (k.kind === 'next' || isPlaceholder(k.name)) continue;
+      if (k.kind === 'about') { about = clean(k.body); continue; }
+      if (k.kind === 'contact') continue;
+      const desc = clean(k.seo || k.body);
+      const parts = (k.videos || []).map((v) => v && v.name).filter((n) => n && !isPlaceholder(n));
+      work.push({ track: TRACK_LABELS[tr.id] || tr.id, name: k.name, desc, parts });
+    }
+  }
+  return { name, roles, subtitle: clean(s.subtitle), about, work, sameAs };
+}
+
+function seoPlugin() {
+  return {
+    name: 'seo-layer',
+    transformIndexHtml(html) {
+      const d = seoData();
+      const title = `${d.name} — ${d.roles}`;
+      const og = SITE + '/og.jpg';
+      const ld = { '@context': 'https://schema.org', '@graph': [
+        { '@type': 'Person', '@id': SITE + '/#person', name: d.name, jobTitle: d.roles.split(' · ')[0], description: d.subtitle, url: SITE + '/', image: og, sameAs: d.sameAs },
+        { '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: `${d.name} — Portfolio`, author: { '@id': SITE + '/#person' }, inLanguage: 'en' },
+        { '@type': 'ItemList', name: 'Selected work', itemListElement: d.work.map((w, i) => ({ '@type': 'ListItem', position: i + 1,
+          item: { '@type': 'CreativeWork', name: w.name, genre: w.track, ...(w.desc ? { description: w.desc } : {}), ...(w.parts.length ? { hasPart: w.parts.map((n) => ({ '@type': 'CreativeWork', name: n })) } : {}), creator: { '@id': SITE + '/#person' } } })) },
+      ] };
+      const head = [
+        `<title>${esc(title)}</title>`,
+        `<meta name="description" content="${esc(d.subtitle)}">`,
+        `<link rel="canonical" href="${SITE}/">`,
+        `<meta property="og:type" content="website">`,
+        `<meta property="og:site_name" content="${esc(d.name)}">`,
+        `<meta property="og:title" content="${esc(title)}">`,
+        `<meta property="og:description" content="${esc(d.subtitle)}">`,
+        `<meta property="og:url" content="${SITE}/">`,
+        `<meta property="og:image" content="${og}">`,
+        `<meta property="og:image:width" content="1200">`,
+        `<meta property="og:image:height" content="630">`,
+        `<meta name="twitter:card" content="summary_large_image">`,
+        `<meta name="twitter:title" content="${esc(title)}">`,
+        `<meta name="twitter:description" content="${esc(d.subtitle)}">`,
+        `<meta name="twitter:image" content="${og}">`,
+        `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
+      ].join('\n');
+      const groups = {};
+      d.work.forEach((w) => { (groups[w.track] = groups[w.track] || []).push(w); });
+      const para = (t) => t.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
+      const body = `<main class="seo-text">
+<h1>${esc(d.name)}</h1>
+<p>${esc(d.roles)}</p>
+<p>${esc(d.subtitle)}</p>
+${d.about ? `<section><h2>About</h2>${para(d.about)}</section>` : ''}
+<section><h2>Work</h2>
+${Object.entries(groups).map(([g, list]) => `<h3>${esc(g)}</h3>\n${list.map((w) => `<article><h4>${esc(w.name)}</h4>${w.desc ? para(w.desc) : ''}${w.parts.length ? `<ul>${w.parts.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</article>`).join('\n')}`).join('\n')}
+</section>
+<section><h2>Elsewhere</h2><ul>${d.sameAs.map((u) => `<li><a href="${esc(u)}">${esc(u.includes('linkedin') ? 'LinkedIn' : u.includes('instagram') ? 'Instagram' : u)}</a></li>`).join('')}</ul></section>
+</main>`;
+      return html
+        .replace(/<title>[\s\S]*?<\/title>\s*/, '')
+        .replace(/<meta name="description"[^>]*>\s*/, '')
+        .replace('</head>', head + '\n<style>.seo-text{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}</style>\n</head>')
+        .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
+    },
+    generateBundle() {
+      const d = seoData();
+      const lines = [`# ${d.name}`, '', `> ${d.roles}. ${d.subtitle}`, '', `Portfolio: ${SITE}/`, ...d.sameAs.map((u) => `- ${u}`), ''];
+      if (d.about) lines.push('## About', '', d.about, '');
+      lines.push('## Work', '');
+      let g = null;
+      for (const w of d.work) {
+        if (w.track !== g) { if (g) lines.push(''); g = w.track; lines.push(`### ${g}`, ''); }
+        lines.push(`- **${w.name}**${w.desc ? ': ' + w.desc.replace(/\s*\n+\s*/g, ' ') : ''}${w.parts.length ? ' (' + w.parts.join(', ') + ')' : ''}`);
+      }
+      lines.push('');
+      this.emitFile({ type: 'asset', fileName: 'llms.txt', source: lines.join('\n') });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), devApi()],
+  plugins: [react(), devApi(), seoPlugin()],
 });
