@@ -31,8 +31,8 @@
         },
         {
           "name": "Wonder Valley",
-          "start": 30,
-          "len": 26,
+          "start": 34,
+          "len": 33.24,
           "kind": "product",
           "media": "[WONDER VALLEY ANIMATION VIDEO]",
           "body": "Animated interactive children's books in Hebrew. [STATUS]",
@@ -41,23 +41,23 @@
         },
         {
           "name": "[RECIPE APP]",
-          "start": 62,
-          "len": 22,
+          "start": 78.24,
+          "len": 34,
           "kind": "product",
           "media": "[RECIPE APP VIDEO]",
           "body": "[ONE-LINE DESCRIPTION] [STATUS]"
         },
         {
           "name": "[NEXT PRODUCT]",
-          "start": 120,
+          "start": 166.76,
           "len": 26,
           "kind": "product",
           "body": "[ONE-LINE DESCRIPTION] [STATUS]"
         },
         {
           "name": "+ YOUR NEXT PROJECT",
-          "start": 88,
-          "len": 24,
+          "start": 120,
+          "len": 34,
           "kind": "next",
           "body": "Tell me what you imagine. I read every idea and get back to you."
         }
@@ -82,7 +82,7 @@
         },
         {
           "name": "Everything Fits in the Bag",
-          "start": 54,
+          "start": 53.76,
           "len": 26,
           "kind": "design",
           "reel": true,
@@ -111,7 +111,7 @@
         },
         {
           "name": "[DESIGN PROJECT]",
-          "start": 200,
+          "start": 206.52,
           "len": 30,
           "kind": "design",
           "body": "[ONE-LINE DESCRIPTION]"
@@ -134,8 +134,8 @@
       "clips": [
         {
           "name": "THE CAR KEEPS COMING BACK",
-          "start": 0,
-          "len": 24,
+          "start": 5.76,
+          "len": 22.24,
           "kind": "video",
           "body": "A personal AI film that started as an image in my head and was built up in layers. Once the visual texture was locked, I generated the shots I wanted to work with: the dance, the run, the car that keeps coming back. Something just out of reach. That feeling, and the way it lingers, is what I wanted to get across. This is an excerpt from the full piece.",
           "video": "/media/car/car.mp4",
@@ -150,8 +150,8 @@
         },
         {
           "name": "LOST IN BLOOM",
-          "start": 26,
-          "len": 30,
+          "start": 38.76,
+          "len": 22.76,
           "kind": "video",
           "body": "An AI film that began with a simple urge: to work with a maze. I started building it as still images, and as the maze revealed itself, so did the idea that it should be made of flowers. If you're going to get lost, it might as well be somewhere gentle, a world that doesn't threaten. The woman and the man moving through it hint at a kind of utopia, a place where wandering is the point and every wrong turn still blooms. This is an excerpt from the full piece.",
           "video": "/media/bloom/bloom.mp4",
@@ -164,7 +164,7 @@
           }
         },
         {
-          "start": 60,
+          "start": 71.52,
           "len": 30,
           "name": "FASHION",
           "kind": "video",
@@ -207,8 +207,8 @@
         },
         {
           "name": "A TATTOO OF A STORY",
-          "start": 176,
-          "len": 34,
+          "start": 186,
+          "len": 21.24,
           "kind": "video",
           "body": "Editing for A Tattoo of a Story, the digital course of Lior Rubin, one of Israel's leading hand-poke tattoo artists. 80 lessons, shaped from many hours of studio footage into a calm, clear learning flow, from the roots of the craft through technique to the finished piece. Below are a few short samples from the course.",
           "video": "/media/tattoo/tattoo-1.mp4",
@@ -241,8 +241,8 @@
         },
         {
           "name": "HILL 314",
-          "start": 236,
-          "len": 50,
+          "start": 260.52,
+          "len": 25.48,
           "kind": "video",
           "body": "My childhood's view: Latrun's hills. \"Oasis of Peace\", a settlement set on Hill 314, was founded on coexistence between Arabs and Jews. Ibrahim, a Bedouin herder, has lived there with his family for 51 years. Since 1999, the settlement and the Silence Monastery, the landowners, have had an agreement, and as a result Ibrahim has been threatened with deportation.",
           "video": "/media/hill314/trailer.mp4",
@@ -259,14 +259,14 @@
         },
         {
           "name": "+ YOUR NEXT PROJECT",
-          "start": 211,
-          "len": 24,
+          "start": 229.52,
+          "len": 27,
           "kind": "next",
           "body": "Tell me what you imagine. I read every idea and get back to you."
         },
         {
           "name": "The Ten-Shekel Opera",
-          "start": 100,
+          "start": 114,
           "len": 22,
           "kind": "video",
           "body": "I saw this man on the streets of Tel Aviv.\n\nWhat stayed with me was the way he walked beside his bicycle. There was something deeply human in that simple movement.\n\nFor a few moments, I followed him through the city.\n\nThis film is an observation of those moments.\n\nTo me, one of the most meaningful possibilities of AI is not only creating new realities, but also paying closer attention to the one we already share.",
@@ -276,7 +276,7 @@
         {
           "name": "A Penguin Is a Penguin",
           "start": 148,
-          "len": 22,
+          "len": 21.76,
           "kind": "video",
           "body": "[ONE-LINE DESCRIPTION]",
           "video": "/media/ai/ai-03.mp4",
@@ -294,7 +294,7 @@
       "clips": [
         {
           "name": "The Pilot Introduces Himself, Briefly",
-          "start": 4,
+          "start": 11.76,
           "len": 24,
           "kind": "about",
           "audio": true,
@@ -302,15 +302,15 @@
         },
         {
           "name": "CONTACT",
-          "start": 72,
+          "start": 87.76,
           "len": 22,
           "kind": "contact",
           "body": "[EMAIL] · [WHATSAPP] · [INSTAGRAM]"
         },
         {
           "name": "+ YOUR NEXT PROJECT",
-          "start": 120,
-          "len": 30,
+          "start": 165.76,
+          "len": 59.24,
           "kind": "next",
           "body": "Tell me what you imagine. I read every idea and get back to you."
         }
