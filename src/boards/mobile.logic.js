@@ -262,7 +262,7 @@ this.sfx('radio'); if (vv) this.playVoice(vv.src, 0.16, now); this.sfx('roger', 
 panBy(d) {
 const st = this.state;
 const tot = Math.max(0, Math.min(3000 + (st.phase === 'timeline' ? (st.twOpen ? 442 : 187) : 0), st.x * 10 + (st.pan || 0) + d));
-this.setState({ x: Math.min(300, tot / 10), pan: Math.max(0, tot - 3000), moved: true, smooth: false, twOpen: !!st.twOpen && tot - 3000 > 300 });
+this.setState({ x: Math.min(300, tot / 10), pan: Math.max(0, tot - 3000), moved: true, pvTap: false, smooth: false, twOpen: !!st.twOpen && tot - 3000 > 300 });
 }
 playGreet() { if (this.greeted || !this.ac || this.state.mute) return; this.greeted = true; const ac = this.ac; [['/media/tower/greet/david.mp3', 0.1], ['/media/tower/greet/jasmine.mp3', 0.95], ['/media/tower/greet/greg.mp3', 1.4]].forEach((g) => this.loadVoice(g[0], (buf) => { if (this.state.mute) return; const sn = ac.createBufferSource(); sn.buffer = buf; const gn = ac.createGain(); gn.gain.value = 0.5; sn.connect(gn); gn.connect(this.master); sn.start(ac.currentTime + g[1]); })); }
 wideGeo(st) { const K0 = 0.4; const fH = this.vH(); const cl = (v, a, b) => Math.max(a, Math.min(b, v)); const tly = Math.round(fH * 0.60); const twX = Math.round(164 + (307 - 8) * K0), twW = Math.round(150 * K0), twY = Math.round(tly + (384 - 432) * K0), twH = Math.round(425 * K0); const s0 = this.w3s || { sx: st.sx || 0, sy: st.sy || 0 }; const rcx0 = 40 + s0.sx + 85, rcy0 = this.ly(360) + s0.sy + 45; const y1 = Math.round(fH * 0.14), y2 = Math.round(fH * 0.55); const p0x = cl(rcx0, 30, 115), p0y = cl(rcy0, y1, y2); const drift = 5 * Math.max(0, Date.now() - (this.shotT || Date.now())) / 1000; return { ox: twX + twW * 0.507, oy: twY + twH * 0.153, pcx: cl(p0x + ((st.sx || 0) - s0.sx) * 0.7 + drift, 30, 115), pcy: cl(p0y + ((st.sy || 0) - s0.sy) * 0.7, y1, y2), rcx0: rcx0, rcy0: rcy0, p0x: p0x, p0y: p0y }; }
@@ -450,7 +450,7 @@ this.boxT = setTimeout(() => { this.setState({ boxBlink: false, boxAnim: true })
 const step = (now) => { const i = Math.min(M.n - 1, Math.floor((now - t0) / 1000 * M.fps)); const el = this.boxSpr; if (el) el.style.backgroundPosition = (-(i % M.cols) * el.offsetWidth) + 'px ' + (-Math.floor(i / M.cols) * el.offsetHeight) + 'px';
 if (i < M.n - 1) { this.boxRaf = requestAnimationFrame(step); } else { this.boxRun = false; this.setState({ boxSeq: false, boxAnim: false }); } };
 this.boxRaf = requestAnimationFrame(step); }, 1500); }
-closePage() { clearTimeout(this.autoT); this.voiceStop(); [this.monVid].concat(Object.values(this.gridEls || {})).forEach((v) => { if (v && v.pause) { try { v.pause(); } catch (err) {} } }); this.setState({ phase: 'timeline' }); }
+closePage() { clearTimeout(this.autoT); this.voiceStop(); [this.monVid].concat(Object.values(this.gridEls || {})).forEach((v) => { if (v && v.pause) { try { v.pause(); } catch (err) {} } }); this.setState({ phase: 'timeline', pvTap: false }); }
 isOpenClip(c, ti) { const o = this.state.open; return !!(o && this.state.phase === 'page' && o.ti === ti && o.start === c.start && o.name === c.name); }
 voiceToggle() { if (!this.voiceEl) { const a = new Audio('/media/about/voice.mp3'); a.preload = 'auto'; a.addEventListener('timeupdate', () => this.setState({ voiceT: a.currentTime })); a.addEventListener('ended', () => this.setState({ voiceOn: false, voiceT: 0 })); this.voiceEl = a; } const a = this.voiceEl; if (a.paused) { const p = a.play(); if (p && p.catch) p.catch(() => {}); this.setState({ voiceOn: true }); } else { a.pause(); this.setState({ voiceOn: false }); } }
 voiceStop() { if (this.voiceEl) { try { this.voiceEl.pause(); this.voiceEl.currentTime = 0; } catch (err) {} } if (this.state.voiceOn || this.state.voiceT) this.setState({ voiceOn: false, voiceT: 0 }); }
@@ -491,7 +491,7 @@ this.setState({ steered: true, tsx: nsx, tsy: nsy, face: 1 });
 const tot = Math.max(0, Math.min(3000 + (st.twOpen ? 442 : 187), g.tot - dx));
 const nx = Math.min(300, tot / 10); const pan = st.phase === 'timeline' ? Math.max(0, tot - 3000) : 0;
 const ff = nx > st.x + 0.05 ? 1 : (nx < st.x - 0.05 ? -1 : st.face);
-this.setState({ x: nx, pan: pan, moved: true, smooth: false, face: ff, twOpen: !!st.twOpen && pan > 300 });
+this.setState({ x: nx, pan: pan, moved: true, pvTap: false, smooth: false, face: ff, twOpen: !!st.twOpen && pan > 300 });
 }
 }
 gEnd() { if (this.armT) { clearTimeout(this.armT); this.armT = null; } if (this.trim) this.trimDone(); this.g = null; if (this.state.smooth === false) this.setState({ smooth: true }); }
@@ -614,7 +614,7 @@ return { left: Math.round(x), top: this.ly(a.y), bg: tr.bg, color: tr.color, tra
 const counters = [0, 1, 2].map((ti) => { const items = this.airSet().filter((a) => a.ti === ti); const t = st.now || 0; const flash = items.some((a) => gotMap[a.key] && t - gotMap[a.key] > 650 && t - gotMap[a.key] < 1100); return { label: trackLabel[ti], color: tracks[ti].color, total: items.length, got: items.filter((a) => gotMap[a.key] && t - gotMap[a.key] > 700).length, bg: flash ? tracks[ti].color + '55' : 'rgba(0,0,0,0.6)', scale: flash ? 1.12 : 1 }; });
 const o = st.open;
 const onTl = ph === 'timeline';
-const pvOn = onTl && !!cur && st.moved;
+const pvOn = onTl && !!cur && st.moved && !!st.pvTap;
 const ptr2 = pvOn ? tracks[st.ti] : null;
 const k6 = (st.tick || 0) % 6;
 const kinds = { video: 'VIDEO / AI', design: 'DESIGN', product: 'PRODUCT', about: 'ABOUT', contact: 'CONTACT', next: 'YOUR NEXT PROJECT' };
@@ -688,7 +688,7 @@ if (s.phase === 'page') { this.openClip(c, ti); return; }
 if (s.phase !== 'timeline') return;
 if (this.find(s.ti, s.x) === c && s.ti === ti && s.moved) { this.openClip(c, ti); return; }
 const cx = c.start + c.len / 2;
-this.setState({ ti: ti, x: cx, pan: 0, twOpen: false, moved: true, smooth: true, face: cx < s.x ? -1 : 1, tick: 0 });
+this.setState({ ti: ti, x: cx, pan: 0, twOpen: false, moved: true, pvTap: true, smooth: true, face: cx < s.x ? -1 : 1, tick: 0 });
 }
 };
 })
