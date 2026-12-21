@@ -22,12 +22,13 @@
           "len": 22,
           "kind": "product",
           "caseStudy": true,
-          "media": "[LOUPE'SISTANT ANIMATION VIDEO]",
-          "body": "Premiere Pro plugin that turns a written edit plan into a real timeline. [STATUS]",
+          "body": "Hey, I'm Loupe.\n\nLoupe'sistant is a Premiere Pro plugin for editors who love to think — the ones who carry a long project from the first clip to picture lock, and live with it for weeks or months.\n\nIt walks that journey beside you. It remembers how your cut grew, what you tried, what you let go of, and why. When you need to go back, or to understand what changed and what it meant for the story, it's there.\n\nIt doesn't cut for you. You're the mother and father of the film. Loupe makes sure nothing gets lost along the way.\n\nEarly access — pre-order\nLoupe'sistant is opening to a first group of editors. Want it early? Write to me: loupesistant@gmail.com",
           "meta": {
             "what": "Premiere Pro plugin",
             "built": "UXP · ChatGPT"
-          }
+          },
+          "image": "/media/loupe/poster.jpg",
+          "video": "/media/loupe/demo.mp4"
         },
         {
           "name": "Wonder Valley",
