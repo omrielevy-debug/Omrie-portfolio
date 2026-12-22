@@ -239,22 +239,29 @@
           "preview": "/media/tattoo/preview.mp4"
         },
         {
-          "name": "HILL 314",
+          "name": "DOCUMENTARY FILMS",
           "start": 260.52,
           "len": 25.48,
           "kind": "video",
+          "reel": true,
           "body": "My childhood's view: Latrun's hills. \"Oasis of Peace\", a settlement set on Hill 314, was founded on coexistence between Arabs and Jews. Ibrahim, a Bedouin herder, has lived there with his family for 51 years. Since 1999, the settlement and the Silence Monastery, the landowners, have had an agreement, and as a result Ibrahim has been threatened with deportation.",
-          "video": "/media/hill314/trailer.mp4",
           "image": "/media/hill314/poster.jpg",
           "preview": "/media/hill314/preview.mp4",
-          "monLabel": "TRAILER",
-          "link": "https://vimeo.com/485079353",
-          "linkLabel": "WATCH THE FULL FILM",
-          "meta": {
-            "role": "Director · Cinematographer · Editor",
-            "tools": "Adobe Premiere Pro",
-            "year": "2020"
-          }
+          "videos": [
+            {
+              "name": "HILL 314",
+              "video": "/media/hill314/trailer.mp4",
+              "image": "/media/hill314/poster.jpg",
+              "link": "https://vimeo.com/485079353",
+              "linkLabel": "WATCH THE FULL FILM",
+              "meta": {
+                "role": "Director · Cinematographer · Editor",
+                "tools": "Adobe Premiere Pro",
+                "year": "2020"
+              }
+            }
+          ],
+          "monLabel": "TRAILER"
         },
         {
           "name": "+ YOUR NEXT PROJECT",
