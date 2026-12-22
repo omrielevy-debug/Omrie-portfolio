@@ -441,7 +441,7 @@ const r = this.stage.getBoundingClientRect();
 const s = r.width / 390 || 1;
 return { mx: (e.clientX - r.left) / s, my: (e.clientY - r.top) / s };
 }
-autoPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page' || !v.isConnected || !v.getAttribute('src')) return; if (!v.paused || v.currentTime > 0.1) return; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); }
+autoPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page' || !v.isConnected || !v.getAttribute('src')) return; if (!v.paused) return; if (v.ended) v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); }
 gRef(i) { this._gr = this._gr || {}; if (!this._gr[i]) this._gr[i] = (el) => { this.gridEls = this.gridEls || {}; if (!el) { delete this.gridEls[i]; return; } if (this.gridEls[i] === el) return; this.gridEls[i] = el; el.muted = true; el.loop = true; const p = el.play(); if (p && p.catch) p.catch(() => {}); }; return this._gr[i]; }
 gTog(i) { const els = this.gridEls || {}; const on = this.state.gsnd !== i; Object.keys(els).forEach((k) => { els[k].muted = !(on && +k === i); }); if (on && els[i]) { const p = els[i].play(); if (p && p.catch) p.catch(() => {}); } this.setState({ gsnd: on ? i : -1 }); }
 reelPlay() { const v = this.monVid; if (!v || this.state.phase !== 'page') return; const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(() => {}); }); }
