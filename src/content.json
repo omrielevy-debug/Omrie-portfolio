@@ -23,8 +23,7 @@
           "kind": "product",
           "body": "Hey, I'm Loupe.\n\nLoupe'sistant is a Premiere Pro plugin for editors who love to think — the ones who carry a long project from the first clip to picture lock, and live with it for weeks or months.\n\nIt walks that journey beside you. It remembers how your cut grew, what you tried, what you let go of, and why. When you need to go back, or to understand what changed and what it meant for the story, it's there.\n\nIt doesn't cut for you. You're the mother and father of the film. Loupe makes sure nothing gets lost along the way.\n\nEarly access — pre-order\nLoupe'sistant is opening to a first group of editors. Want it early? Write to me: loupesistant@gmail.com",
           "meta": {
-            "what": "Premiere Pro plugin",
-            "built": "UXP · ChatGPT"
+            "what": "Premiere Pro plugin"
           },
           "image": "/media/loupe/poster.jpg",
           "video": "/media/loupe/demo.mp4"
@@ -86,7 +85,7 @@
           "len": 26,
           "kind": "design",
           "reel": true,
-          "body": "",
+          "body": "Shown at Bezalel as part of my master's degree.\n\nA critique of the plastic bag: instant, polluting, harmful to the planet. Here the order is flipped. The bag holds the world, so we stop and look at it again.\n\nInside the bag's world, whoever manages to get hold of a plastic bag is rich, and everyone treats them with respect. There's some humor in it too.",
           "image": "/bag/poster.jpg",
           "videos": [
             {

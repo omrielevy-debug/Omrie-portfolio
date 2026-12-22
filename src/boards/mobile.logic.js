@@ -546,7 +546,7 @@ const ctas = { about: '▶ HEAR MY VOICE', contact: "LET'S TALK →" };
 return {
 setPanel: (el) => { this.panel = el; }, setMonVid: (el) => { this.monVid = el; },
 pageTop: st.phase === 'page' ? 186 : 860 + this.fdy(),
-pageLabel: o ? pages[o.kind] : '', pageTitle: o ? o.name : '', pageBody: o ? ((o.reel && o.videos && o.videos.length) ? (o.videos[Math.min(st.vi || 0, o.videos.length - 1)].desc || '') : o.body) : '',
+pageLabel: o ? pages[o.kind] : '', pageTitle: o ? o.name : '', pageBody: o ? ((o.reel && o.videos && o.videos.length) ? (o.videos[Math.min(st.vi || 0, o.videos.length - 1)].desc || o.body || '') : o.body) : '',
 pageColor: o ? tracks[o.ti].color : '#FF6B2C',
 isMedia: media, isVideo: kind === 'video' || kind === 'product', isDesign: kind === 'design',
 monTag: (o && o.monLabel) || (kind === 'design' ? 'STILLS' : 'PLAYBACK'), designGal: kind === 'design' && !(o && (o.embed || o.reel)), monTagFull: (kind === 'design' && o && (o.embed || o.reel) && !o.monLabel) ? '' : '● ' + ((o && o.monLabel) || (kind === 'design' ? 'STILLS' : 'PLAYBACK')),

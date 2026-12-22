@@ -4,14 +4,47 @@
   /* A ninety-second piece: one screen falls into the bag through its mouth, then six live views of the same world join it. */
   :root { --fog: #06090f; --veil: #1a2538; color-scheme: dark; }
   html, body { height: 100%; margin: 0; overflow: hidden; background: var(--fog); }
-  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  canvas { position: fixed; left: 0; top: 0; width: 100vw; height: calc(100vh - 36px); display: block; }
+  #veil { bottom: 36px !important; }
+  #load { position: fixed; left: 0; right: 0; top: 0; bottom: 36px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font: 12px 'JetBrains Mono', ui-monospace, Menlo, monospace; letter-spacing: .18em; color: #9FB0C2; pointer-events: none; transition: opacity .3s; z-index: 3; }
+  #load .tr { width: 180px; height: 2px; background: #22344A; }
+  #load .fl { height: 100%; width: 0; background: #FF6B2C; box-shadow: 0 0 8px #FF6B2C; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 36px; display: flex; align-items: center; gap: 12px; padding: 0 12px; box-sizing: border-box; background: #0B111A; border-top: 1px solid #22344A; font: 11px 'JetBrains Mono', ui-monospace, Menlo, monospace; color: #C9D4DF; z-index: 4; user-select: none; -webkit-user-select: none; }
+  #pp { width: 26px; height: 24px; flex: none; background: none; border: 1px solid #3A506A; color: #F4F1EA; font: 11px ui-monospace, monospace; cursor: pointer; padding: 0; }
+  #pp:hover { border-color: #FF6B2C; }
+  #tm { flex: none; white-space: nowrap; letter-spacing: .06em; }
+  #sk { position: relative; flex: 1; height: 24px; cursor: pointer; touch-action: none; }
+  #sk .tr { position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: #22344A; }
+  #sk .fl { position: absolute; left: 0; top: 11px; height: 2px; width: 0; background: #FF6B2C; }
+  #sk .kn { position: absolute; top: 7px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #FF6B2C; box-shadow: 0 0 6px #FF6B2C; left: 0; }
   #veil { position: fixed; inset: 0; background: var(--veil); pointer-events: none; opacity: 1; }
   body.idle canvas { cursor: none; }
 </style>
 <div id="veil"></div>
-<script src="three.min.js"></script>
+<div id="load"><span id="lp">LOADING 0%</span><div class="tr"><div class="fl" id="lf"></div></div></div>
+<div id="bar"><button type="button" id="pp" aria-label="Pause">&#10074;&#10074;</button><span id="tm">00:00 / 01:30</span><div id="sk" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="90"><div class="tr"></div><div class="fl" id="skf"></div><div class="kn" id="skk"></div></div></div>
 <script>
+// Load the 3D engine with a visible progress count, then start the piece.
 (function () {
+  const SIZE = 603445, lp = document.getElementById('lp'), lf = document.getElementById('lf');
+  let a = 0, b = 0;
+  window.__loadShow = function (x, y) { if (x != null) a = x; if (y != null) b = y; const k = Math.min(1, a * 0.7 + b * 0.3); lp.textContent = 'LOADING ' + Math.floor(k * 100) + '%'; lf.style.width = (k * 100) + '%'; };
+  function run(code) {
+    const s = document.createElement('script'); s.text = code; document.head.appendChild(s);
+    const go = () => window.__main ? window.__main() : setTimeout(go, 20); go();
+  }
+  fetch('three.min.js').then(async (r) => {
+    if (!r.body || !r.body.getReader) return r.text();
+    const rd = r.body.getReader(), dec = new TextDecoder(); let got = 0, out = '';
+    for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; out += dec.decode(value, { stream: true }); window.__loadShow(got / SIZE); }
+    return out + dec.decode();
+  }).then((code) => { window.__loadShow(1); run(code); }).catch(() => {
+    const s = document.createElement('script'); s.src = 'three.min.js'; s.onload = () => { window.__loadShow(1); const go = () => window.__main ? window.__main() : setTimeout(go, 20); go(); }; document.head.appendChild(s);
+  });
+})();
+</script>
+<script>
+window.__main = function () {
   const TOTAL = 90;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const veil = document.getElementById('veil');
@@ -44,6 +77,12 @@
   }
   function fbm(x, y, z, o) { let a = 0.5, s = 0, f = 1; for (let i = 0; i < o; i++) { s += a * vnoise(x * f, y * f, z * f); f *= 2.03; a *= 0.5; } return s; }
 
+  let ready = false, readyT = null;
+  const mgr = THREE.DefaultLoadingManager;
+  mgr.onProgress = (u, n, tot) => window.__loadShow(null, tot ? n / tot : 1);
+  const markReady = () => { if (ready) return; ready = true; window.__loadShow(1, 1); const L = document.getElementById('load'); L.style.opacity = 0; setTimeout(() => L.remove(), 400); };
+  mgr.onLoad = () => setTimeout(markReady, 60);
+  readyT = setTimeout(markReady, 12000);
   const loader = new THREE.TextureLoader();
   const aniso = renderer.capabilities.getMaxAnisotropy();
   function mat(name, rx, ry, mirror, srgb = true) {
@@ -687,7 +726,8 @@
   renderer.domElement.addEventListener('dblclick', toggleFull);
   addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') toggleFull(); });
   let idleT; addEventListener('pointermove', () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 1800); });
-  function resize() { renderer.setSize(innerWidth, innerHeight, false); }
+  const BAR = 36;
+  function resize() { renderer.setSize(innerWidth, Math.max(1, innerHeight - BAR), false); }
   addEventListener('resize', resize); resize();
 
   const mm = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), tq = new THREE.Quaternion(), introFog = new THREE.Color(), cA = new THREE.Color('#1f2c42');
@@ -719,7 +759,7 @@
   fadeScene.add(fadeQuad);
   let t = 0;
   function render(dt, snap) {
-    const W = innerWidth, H = innerHeight;
+    const W = innerWidth, H = Math.max(1, innerHeight - BAR);
     renderer.setScissorTest(false); renderer.setClearColor(0x06090f, 1); renderer.clear();
     renderer.setScissorTest(true);
     scene.updateMatrixWorld();
@@ -741,23 +781,42 @@
       renderer.render(scene, p.cam);
       if (fadeK < 1) { fadeQuad.material.opacity = 1 - fadeK * fadeK * (3 - 2 * fadeK); renderer.autoClear = false; renderer.render(fadeScene, fadeCam); renderer.autoClear = true; }
     });
-    veil.style.opacity = Math.max(1 - sst(t, 0, 3), sst(t, TOTAL - 3, TOTAL));
+    veil.style.opacity = Math.max(1 - sst(t, 0, 0.5), sst(t, TOTAL - 3, TOTAL));
   }
   window.__seek = tt => { resetCrowd(); const steps = 240; for (let k = 0; k <= steps; k++) { t = tt * k / steps; animate(t, tt / steps); } render(0, true); };
   window.__paused = false;
   const clock = new THREE.Clock();
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.1);
-    if (!window.__paused) {
+    if (!ready) { veil.style.opacity = 1; }
+    else if (!window.__paused) {
       t += dt;
       if (t >= TOTAL) { t = 0; PANELS.forEach(p => p.init = false); walkers.forEach(p => p.u = rand()); resetCrowd(); }
       animate(t, dt);
       render(dt, false);
     }
+    showBar();
     requestAnimationFrame(frame);
   }
+  // ---------------- player bar ----------------
+  const pp = document.getElementById('pp'), tm = document.getElementById('tm'), sk = document.getElementById('sk'), skf = document.getElementById('skf'), skk = document.getElementById('skk');
+  const mmss = (x) => { x = Math.max(0, Math.floor(x)); return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+  let dragT = null;
+  function showBar() {
+    const tt = dragT != null ? dragT : t, k = Math.min(1, tt / TOTAL);
+    tm.textContent = mmss(tt) + ' / ' + mmss(TOTAL); skf.style.width = (k * 100) + '%'; skk.style.left = (k * 100) + '%'; sk.setAttribute('aria-valuenow', Math.floor(tt));
+    const lbl = window.__paused ? '\u25B6' : '\u275A\u275A'; if (pp.textContent !== lbl) { pp.textContent = lbl; pp.setAttribute('aria-label', window.__paused ? 'Play' : 'Pause'); }
+  }
+  pp.addEventListener('click', () => { if (!ready) return; window.__paused = !window.__paused; clock.getDelta(); showBar(); });
+  const at = (e) => { const r = sk.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * (TOTAL - 0.05); };
+  let lastSeek = 0;
+  const seekTo = (tt) => { window.__seek(tt); veil.style.opacity = 0; lastSeek = performance.now(); };
+  sk.addEventListener('pointerdown', (e) => { if (!ready) return; sk.setPointerCapture(e.pointerId); dragT = at(e); seekTo(dragT); showBar(); });
+  sk.addEventListener('pointermove', (e) => { if (dragT == null) return; dragT = at(e); if (performance.now() - lastSeek > 120) seekTo(dragT); showBar(); });
+  const endDrag = () => { if (dragT == null) return; seekTo(dragT); dragT = null; clock.getDelta(); showBar(); };
+  sk.addEventListener('pointerup', endDrag); sk.addEventListener('pointercancel', endDrag);
   requestAnimationFrame(frame);
-})();
+};
 </script>
 
 </body></html>
