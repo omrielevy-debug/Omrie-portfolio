@@ -338,7 +338,7 @@ panX: -Math.round(ph === 'timeline' ? (st.pan || 0) : 0), panXPlane: ph === 'tim
 openTower: () => this.openTower(), towerIn: () => this.setState({ twHover: true }), towerOut: () => this.setState({ twHover: false }),
 twOpen: ph === 'timeline' && !!st.twOpen, twOpenLbl: T.ui.open, twCloseLbl: T.ui.close, twAskLbl: T.ui.ask,
 closeTower: () => this.setState({ twOpen: false }),
-twLog: log, twQOp: busy ? 0.45 : 1,
+twZ: st.twOpen ? 9 : 5, twLog: log, twQOp: busy ? 0.45 : 1, twRot: st.twRot || 0, twDialCls: 'twdial' + (st.twPress ? ' press' : ''), twBtnCls: (!asked.length && !st.twSpin) ? 'twpulse' : '', twTipCls: 'twtip' + (st.twSpin ? ' blur' : ''), twTipA: st.twSpin ? (st.twFlick || '') : (asked.length >= T.qa.length ? 'ALL QUESTIONS ANSWERED' : 'PRESS THE SILVER BUTTON'), twTipB: st.twSpin || asked.length >= T.qa.length ? '' : ' TO DRAW A QUESTION · ' + (T.qa.length - asked.length) + ' LEFT', twSpinGo: () => this.twSpinGo(),
 twQMax: asked.length ? '220px' : 'none', twQs: T.qa.map((q, i) => ({ text: q[0], i: i, ask: () => this.twAsk(i) })).filter((q) => asked.indexOf(q.i) < 0)
 };
 }
@@ -465,13 +465,25 @@ if (this.state.phase !== 'timeline') return;
 const now = Date.now();
 if (!this.state.twOpen) this.setState({ twOpen: true, twLog: this.state.twLog && this.state.twLog.length ? this.state.twLog : [{ who: 't', k: 'greet', t0: now }], pan: 740, mode: this.state.mode === 'key' ? 'key' : 'free', smooth: true, moved: true });
 }
+twSpinGo() {
+const st = this.state; if (st.twSpin) return;
+const log = st.twLog || []; const last = log[log.length - 1]; if (last && last.who === 't' && this.twTyping(last)) return;
+const qa = this.twT().en.qa; const asked = st.twAsked || []; const pool = qa.map((q, i) => i).filter((i) => asked.indexOf(i) < 0); if (!pool.length) return;
+const pick = pool[Math.floor(Math.random() * pool.length)]; const T = this.twT()[st.lang || 'en'];
+this.sfx('tick'); this.setState({ twSpin: true, twPress: true, twRot: (st.twRot || 0) + 1080, twFlick: T.qa[pool[0]][0] });
+setTimeout(() => this.setState({ twPress: false }), 160);
+const t0 = Date.now(); let lastF = 0;
+const fl = () => { if (!this.state.twSpin) return; const k = (Date.now() - t0) / 2400; if (k >= 1) return; if (Date.now() - lastF > 50 + 250 * k * k * k) { lastF = Date.now(); this.setState({ twFlick: T.qa[Math.floor(Math.random() * T.qa.length)][0] }); } requestAnimationFrame(fl); };
+requestAnimationFrame(fl);
+clearTimeout(this.twSpinT); this.twSpinT = setTimeout(() => { this.setState({ twSpin: false }); this.twAsk(pick); }, 2400);
+}
 twAsk(i) {
 const log = (this.state.twLog || []).slice();
 const last = log[log.length - 1];
 if (last && last.who === 't' && this.twTyping(last)) return;
 const now = Date.now();
 log.push({ who: 'v', q: i, t0: now }); this.sfx('radio'); log.push({ who: 't', a: i, t0: now + 450 });
-if ((this.state.twAsked || []).length + 1 >= this.twT().en.qa.length) log.push({ who: 't', k: 'done', t0: now + 450 + this.twText({ who: 't', a: i }).length * 28 + 700 });
+if ((this.state.twAsked || []).length + 1 >= this.twT().en.qa.length && !/^\[/.test((this.twT()[this.state.lang || 'en'].ui || {}).done || '[')) log.push({ who: 't', k: 'done', t0: now + 450 + this.twText({ who: 't', a: i }).length * 28 + 700 });
 this.setState({ twLog: log, twAsked: (this.state.twAsked || []).concat([i]) });
 this.twTick();
 }
