@@ -338,7 +338,7 @@ panX: -Math.round(ph === 'timeline' ? (st.pan || 0) : 0), panXPlane: ph === 'tim
 openTower: () => this.openTower(), towerIn: () => this.setState({ twHover: true }), towerOut: () => this.setState({ twHover: false }),
 twOpen: ph === 'timeline' && !!st.twOpen, twOpenLbl: T.ui.open, twCloseLbl: T.ui.close, twAskLbl: T.ui.ask,
 closeTower: () => this.setState({ twOpen: false }),
-twZ: st.twOpen ? 9 : 5, twLog: log, twQOp: busy ? 0.45 : 1, twRot: st.twRot || 0, twDialCls: 'twdial' + (st.twPress ? ' press' : ''), twBtnCls: (!asked.length && !st.twSpin) ? 'twpulse' : '', twTipCls: 'twtip' + (st.twSpin ? ' blur' : ''), twTipA: st.twSpin ? (st.twFlick || '') : (asked.length >= T.qa.length ? 'ALL QUESTIONS ANSWERED' : 'PRESS THE SILVER BUTTON'), twTipB: st.twSpin || asked.length >= T.qa.length ? '' : ' TO DRAW A QUESTION · ' + (T.qa.length - asked.length) + ' LEFT', twSpinGo: () => this.twSpinGo(),
+twZ: 5, twLog: log, twQOp: busy ? 0.45 : 1, twRot: st.twRot || 0, twDialCls: 'twdial' + (st.twPress ? ' press' : ''), twBtnCls: (!asked.length && !st.twSpin) ? 'twpulse' : '', twTipCls: 'twtip' + (st.twSpin ? ' blur' : ''), twTipA: st.twSpin ? (st.twFlick || '') : (asked.length >= T.qa.length ? 'ALL QUESTIONS ANSWERED' : 'PRESS THE SILVER BUTTON'), twTipB: st.twSpin || asked.length >= T.qa.length ? '' : ' TO DRAW A QUESTION · ' + (T.qa.length - asked.length) + ' LEFT', twSpinGo: () => this.twSpinGo(),
 twQMax: asked.length ? '220px' : 'none', twQs: T.qa.map((q, i) => ({ text: q[0], i: i, ask: () => this.twAsk(i) })).filter((q) => asked.indexOf(q.i) < 0)
 };
 }
@@ -716,7 +716,6 @@ else if (st.mode === 'free' && ph === 'timeline') { px = st.mx - W / 2; py = st.
 else if (st.mode === 'mouse') { px = st.mx - W / 2; py = st.my - H * 0.75; ptr = 'none'; }
 else { const k = keyPos(g, W, H); px = k.x; py = k.y; ptr = 'left .25s ease-out, top .25s ease-out, width .9s ease, height .9s ease'; }
 const air = ph === 'intro' || ph === 'cruise';
-if (st.twOpen && ph === 'timeline' && (st.mode === 'free' || st.mode === 'mouse')) px = Math.min(px, 1560 - (st.pan || 0) - W - 12);
 let pTop = g.top, pLeft = 60, pOp = 1, pTrans = 'top .9s cubic-bezier(.65,0,.35,1), height .9s cubic-bezier(.65,0,.35,1), left .6s ease, opacity .5s ease';
 if (air) { pTop = gt.top; pLeft = 1560; pTrans = 'none'; }
 if (ph === 'approach') { pTop = gt.top; pLeft = 60; pTrans = 'left 4s cubic-bezier(.25,.6,.3,1)'; }
