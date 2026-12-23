@@ -32,7 +32,7 @@ function devApi() {
 // title, description, share tags, structured data, a text version of the site inside #root
 // (React replaces it on load; it stays visually hidden meanwhile), and /llms.txt.
 // Everything comes from src/content.json, so admin edits flow through on the next build.
-const SITE = 'https://omrie-portfolio.vercel.app';
+const SITE = 'https://omrielevy.com';
 const TRACK_LABELS = { BUILD: 'Build — Products', V2: 'Design', V1: 'Video / AI', A1: 'About' };
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const clean = (t) => String(t || '').replace(/\[[^\]]*\]/g, '').replace(/[ \t]+\n/g, '\n').trim();
