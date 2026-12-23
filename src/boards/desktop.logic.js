@@ -830,7 +830,7 @@ isAbout: !!(o && o.kind === 'about'), bodyCol: (o && o.kind === 'about') ? '#FFF
 send: () => this.setState({ sent: true }),
 pageColor: o ? tracks[o.ti].color : '#FF6B2C',
 ...this.pageVals(o, tracks),
-planeClass: ph === 'intro' ? 'fly' : '', adminBtnOn: !!st.isAdmin && ph === 'timeline', adminLbl: st.saveSt === 'saving' ? 'SAVING…' : (st.saveSt === 'done' ? 'SAVED ✓ LIVE IN ~1 MIN' : (st.saveSt === 'error' ? 'NOT SAVED: ' + (st.saveMsg || '') : 'SAVE AS DEFAULT')), adminCol: st.saveSt === 'error' ? '#FF6B6B' : (st.saveSt === 'done' ? '#7FD88F' : '#FF6B2C'), saveDef: () => this.saveDefault(),  fgClip: ph === 'intro' ? 'inset(0 0 0 -1500px)' : 'inset(0)', fgMask: ph === 'intro' ? 'none' : 'linear-gradient(to right, transparent 0, #000 70px, #000 1370px, transparent 1440px)',
+planeClass: ph === 'intro' ? 'fly' : '', adminBtnOn: !!st.isAdmin && ph === 'timeline', adminLbl: st.saveSt === 'saving' ? 'SAVING…' : (st.saveSt === 'done' ? 'SAVED ✓ LIVE IN ~1 MIN' : (st.saveSt === 'error' ? 'NOT SAVED: ' + (st.saveMsg || '') : 'SAVE AS DEFAULT')), adminCol: st.saveSt === 'error' ? '#FF6B6B' : (st.saveSt === 'done' ? '#7FD88F' : '#FF6B2C'), saveDef: () => this.saveDefault(),  fgClip: (ph === 'cruise' && st.shot === 2) ? 'inset(0 -1500px)' : (ph === 'intro' ? 'inset(0 0 0 -1500px)' : 'inset(0)'), fgMask: (ph === 'intro' || (ph === 'cruise' && st.shot === 2)) ? 'none' : 'linear-gradient(to right, transparent 0, #000 70px, #000 1370px, transparent 1440px)',
 planeTrans: ptr, planeOp: st.shot === 3 && ph === 'cruise' ? 0 : 1,
 px: Math.round(px), py: Math.round(py), pw: W, ph: H,
 ...this.camVals(ph, st, px, py, W, H),
