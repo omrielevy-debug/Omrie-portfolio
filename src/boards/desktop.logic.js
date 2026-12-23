@@ -465,12 +465,33 @@ if (this.state.phase !== 'timeline') return;
 const now = Date.now();
 if (!this.state.twOpen) this.setState({ twOpen: true, twLog: this.state.twLog && this.state.twLog.length ? this.state.twLog : [{ who: 't', k: 'greet', t0: now }], pan: 740, mode: this.state.mode === 'key' ? 'key' : 'free', smooth: true, moved: true });
 }
+twRadio(D) {
+if (!this.ac || this.state.mute) return;
+try {
+const a = this.ac, t = a.currentTime;
+const len = Math.ceil(a.sampleRate * (D + 0.2)), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+const n = a.createBufferSource(); n.buffer = buf;
+const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 300;
+const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
+const ng = a.createGain(); const amN = a.createGain(); amN.gain.value = 0.65;
+const wh = a.createOscillator(); wh.type = 'sine'; const wg = a.createGain();
+const am = a.createOscillator(); am.frequency.value = 9; const amg = a.createGain(); amg.gain.value = 0.35;
+const out = a.createGain(); out.gain.value = 1.35;
+n.connect(hp); hp.connect(bp); bp.connect(ng); ng.connect(amN); amN.connect(out); wh.connect(wg); wg.connect(out); am.connect(amg); amg.connect(amN.gain); out.connect(this.master);
+bp.frequency.setValueAtTime(900, t); wh.frequency.setValueAtTime(1800, t);
+for (let k = 1; k <= 14; k++) { const x = k / 14, tt = t + D * (1 - Math.pow(1 - x, 2)); bp.frequency.linearRampToValueAtTime(600 + Math.random() * 2600, tt); wh.frequency.exponentialRampToValueAtTime(300 + Math.random() * 2400, tt); }
+ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(0.55, t + 0.05); ng.gain.setValueAtTime(0.5, t + D * 0.75); ng.gain.linearRampToValueAtTime(0.0001, t + D);
+wg.gain.setValueAtTime(0, t); wg.gain.linearRampToValueAtTime(0.05, t + 0.1); wg.gain.linearRampToValueAtTime(0.02, t + D * 0.8); wg.gain.linearRampToValueAtTime(0, t + D);
+const bl = a.createOscillator(), bg = a.createGain(); bl.type = 'square'; bl.frequency.value = 1250; bl.connect(bg); bg.connect(out); bg.gain.setValueAtTime(0, t); bg.gain.setValueAtTime(0, t + D); bg.gain.linearRampToValueAtTime(0.03, t + D + 0.01); bg.gain.setValueAtTime(0.03, t + D + 0.07); bg.gain.linearRampToValueAtTime(0, t + D + 0.09);
+[n, wh, am, bl].forEach((o) => { o.start(t); o.stop(t + D + 0.2); });
+} catch (err) {}
+}
 twSpinGo() {
 const st = this.state; if (st.twSpin) return;
 const log = st.twLog || []; const last = log[log.length - 1]; if (last && last.who === 't' && this.twTyping(last)) return;
 const qa = this.twT().en.qa; const asked = st.twAsked || []; const pool = qa.map((q, i) => i).filter((i) => asked.indexOf(i) < 0); if (!pool.length) return;
 const pick = pool[Math.floor(Math.random() * pool.length)]; const T = this.twT()[st.lang || 'en'];
-this.sfx('tick'); this.setState({ twSpin: true, twPress: true, twRot: (st.twRot || 0) + 1080, twFlick: T.qa[pool[0]][0] });
+this.twRadio(2.4); this.setState({ twSpin: true, twPress: true, twRot: (st.twRot || 0) + 1080, twFlick: T.qa[pool[0]][0] });
 setTimeout(() => this.setState({ twPress: false }), 160);
 const t0 = Date.now(); let lastF = 0;
 const fl = () => { if (!this.state.twSpin) return; const k = (Date.now() - t0) / 2400; if (k >= 1) return; if (Date.now() - lastF > 50 + 250 * k * k * k) { lastF = Date.now(); this.setState({ twFlick: T.qa[Math.floor(Math.random() * T.qa.length)][0] }); } requestAnimationFrame(fl); };
@@ -695,6 +716,7 @@ else if (st.mode === 'free' && ph === 'timeline') { px = st.mx - W / 2; py = st.
 else if (st.mode === 'mouse') { px = st.mx - W / 2; py = st.my - H * 0.75; ptr = 'none'; }
 else { const k = keyPos(g, W, H); px = k.x; py = k.y; ptr = 'left .25s ease-out, top .25s ease-out, width .9s ease, height .9s ease'; }
 const air = ph === 'intro' || ph === 'cruise';
+if (st.twOpen && ph === 'timeline' && (st.mode === 'free' || st.mode === 'mouse')) px = Math.min(px, 1560 - (st.pan || 0) - W - 12);
 let pTop = g.top, pLeft = 60, pOp = 1, pTrans = 'top .9s cubic-bezier(.65,0,.35,1), height .9s cubic-bezier(.65,0,.35,1), left .6s ease, opacity .5s ease';
 if (air) { pTop = gt.top; pLeft = 1560; pTrans = 'none'; }
 if (ph === 'approach') { pTop = gt.top; pLeft = 60; pTrans = 'left 4s cubic-bezier(.25,.6,.3,1)'; }
