@@ -39,19 +39,24 @@
           "image": "/book/media/page_00.webp"
         },
         {
-          "name": "[RECIPE APP]",
+          "name": "Hungry Flame",
           "start": 78.24,
           "len": 34,
           "kind": "product",
-          "media": "[RECIPE APP VIDEO]",
-          "body": "[ONE-LINE DESCRIPTION] [STATUS]"
+          "body": "A recipe app I'm building for people who cook like me: hungry, a little impatient, and in two languages at once. Type a dish in any language, and it walks you through the steps, sized for your table. Cooking a few dishes? It tells you when to start each one, so everything lands on the table together.",
+          "image": "/media/hungryflame/poster.jpg",
+          "video": "/media/hungryflame/demo.mp4",
+          "meta": {
+            "status": "IN DEVELOPMENT"
+          }
         },
         {
-          "name": "[NEXT PRODUCT]",
+          "name": "SCENE NOT YET WRITTEN",
           "start": 166.76,
           "len": 26,
           "kind": "product",
-          "body": "[ONE-LINE DESCRIPTION] [STATUS]"
+          "blank": true,
+          "body": "The writer is still staring at a blank page. So are you."
         },
         {
           "name": "+ YOUR NEXT PROJECT",
@@ -102,18 +107,20 @@
           "seo": "An interactive 3D piece about a plastic bag that holds an entire world, seen through six live views, alongside a short film of the bag's museum, where bags are displayed like relics."
         },
         {
-          "name": "[DESIGN PROJECT]",
+          "name": "INTERMISSION",
           "start": 108,
           "len": 30,
           "kind": "design",
-          "body": "[ONE-LINE DESCRIPTION]"
+          "blank": true,
+          "body": "Please stretch your legs. The next act is being built backstage."
         },
         {
-          "name": "[DESIGN PROJECT]",
+          "name": "THIS CLIP IS ACTING",
           "start": 206.52,
           "len": 30,
           "kind": "design",
-          "body": "[ONE-LINE DESCRIPTION]"
+          "blank": true,
+          "body": "This clip is only pretending to be a project. Applaud anyway."
         },
         {
           "name": "+ YOUR NEXT PROJECT",

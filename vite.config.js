@@ -48,7 +48,7 @@ function seoData() {
   let about = '';
   for (const tr of c.tracks || []) {
     for (const k of tr.clips || []) {
-      if (k.kind === 'next' || isPlaceholder(k.name)) continue;
+      if (k.kind === 'next' || k.blank || isPlaceholder(k.name)) continue;
       if (k.kind === 'about') { about = clean(k.body); continue; }
       if (k.kind === 'contact') continue;
       const desc = clean(k.seo || k.body);
