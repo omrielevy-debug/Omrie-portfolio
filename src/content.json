@@ -369,7 +369,7 @@
           "Touchdown. Welcome to the timeline. Click a clip to fly over it, click again to open it."
         ]
       },
-      "greet": "[TOWER GREETING]",
+      "greet": "Tower here, OMR-01. Ask me anything about the pilot.",
       "qa": [
         [
           "How did it all start?",

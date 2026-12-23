@@ -236,7 +236,7 @@ openTower: () => this.openTower(), towerIn: () => this.setState({ twHover: true 
 twOpen: ph === 'timeline' && !!st.twOpen, twOpenLbl: T.ui.open, twCloseLbl: T.ui.close, twAskLbl: T.ui.ask,
 closeTower: () => this.setState({ twOpen: false }),
 twLog: log, twQOp: busy ? 0.45 : 1,
-twQs: T.qa.map((q, i) => ({ text: q[0], i: i, ask: () => this.twAsk(i) })).filter((q) => asked.indexOf(q.i) < 0)
+twQMax: asked.length ? '172px' : '330px', twQs: T.qa.map((q, i) => ({ text: q[0], i: i, ask: () => this.twAsk(i) })).filter((q) => asked.indexOf(q.i) < 0)
 };
 }
 dbgOn() { if (this._dbgOn === undefined) { try { this._dbgOn = typeof window !== 'undefined' && /[?&]debug=1/.test(window.location.search); } catch (err) { this._dbgOn = false; } } return this._dbgOn; }
