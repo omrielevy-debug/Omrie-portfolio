@@ -33,10 +33,39 @@
           "start": 34,
           "len": 33.24,
           "kind": "product",
-          "media": "[WONDER VALLEY ANIMATION VIDEO]",
           "body": "Animated interactive children's books in Hebrew. [STATUS]",
           "embed": "/book/?embed=1",
-          "image": "/book/media/page_00.webp"
+          "image": "/book/media/page_00.webp",
+          "reel": true,
+          "videos": [
+            {
+              "name": "ANIMATION",
+              "set": [
+                {
+                  "video": "/media/wonder/anim1.mp4",
+                  "image": "/media/wonder/anim1.jpg"
+                },
+                {
+                  "video": "/media/wonder/anim2.mp4",
+                  "image": "/media/wonder/anim2.jpg"
+                },
+                {
+                  "video": "/media/wonder/anim3.mp4",
+                  "image": "/media/wonder/anim3.jpg"
+                }
+              ]
+            },
+            {
+              "name": "THE BOOK",
+              "embed": "/book/?embed=1",
+              "image": "/book/media/page_00.webp"
+            }
+          ],
+          "previewSeq": [
+            "/media/wonder/anim1.mp4",
+            "/media/wonder/anim2.mp4",
+            "/media/wonder/anim3.mp4"
+          ]
         },
         {
           "name": "Hungry Flame",
@@ -305,6 +334,16 @@
           "video": "/media/ai/ai-03.mp4",
           "image": "/media/ai/ai-03.jpg",
           "seo": "A short AI film."
+        }
+      ],
+      "pins": [
+        {
+          "kind": "video",
+          "name": "The Marvelous Dance of the Cone",
+          "after": "The Ten-Shekel Opera",
+          "video": "/media/cone/video.mp4",
+          "image": "/media/cone/thumb.jpg",
+          "poster": "/media/cone/poster.jpg"
         }
       ]
     },
