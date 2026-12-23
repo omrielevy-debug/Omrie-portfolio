@@ -388,7 +388,7 @@ const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
 const ng = a.createGain(); const amN = a.createGain(); amN.gain.value = 0.65;
 const wh = a.createOscillator(); wh.type = 'sine'; const wg = a.createGain();
 const am = a.createOscillator(); am.frequency.value = 9; const amg = a.createGain(); amg.gain.value = 0.35;
-const out = a.createGain(); out.gain.value = 1.35;
+const out = a.createGain(); out.gain.value = 0.3;
 n.connect(hp); hp.connect(bp); bp.connect(ng); ng.connect(amN); amN.connect(out); wh.connect(wg); wg.connect(out); am.connect(amg); amg.connect(amN.gain); out.connect(this.master);
 bp.frequency.setValueAtTime(900, t); wh.frequency.setValueAtTime(1800, t);
 for (let k = 1; k <= 14; k++) { const x = k / 14, tt = t + D * (1 - Math.pow(1 - x, 2)); bp.frequency.linearRampToValueAtTime(600 + Math.random() * 2600, tt); wh.frequency.exponentialRampToValueAtTime(300 + Math.random() * 2400, tt); }
