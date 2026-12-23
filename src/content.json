@@ -372,24 +372,44 @@
       "greet": "[TOWER GREETING]",
       "qa": [
         [
-          "[QUESTION 1]",
-          "[ANSWER 1]"
+          "How did it all start?",
+          "A TV (the fat kind from back then) fell on me when I was 5. Twice, actually! No doubt it shaped who I am today. The popular story is that I wanted to know what was behind it. What do you say, did I find the answer?"
         ],
         [
-          "[QUESTION 2]",
-          "[ANSWER 2]"
+          "What can AI do for you that a camera never could?",
+          "It flies me to places I never knew. It's the closest I've ever been to dreams. It teaches me that there's nothing that can't come true."
         ],
         [
-          "[QUESTION 3]",
-          "[ANSWER 3]"
+          "A plastic bag, a washing machine on the sidewalk, a penguin. Where do your ideas actually come from?",
+          "A bursting imagination."
         ],
         [
-          "[QUESTION 4]",
-          "[ANSWER 4]"
+          "What did growing up facing the Latrun hills teach you about stories?",
+          "That sometimes good stories are right outside my window."
         ],
         [
-          "[QUESTION 5]",
-          "[ANSWER 5]"
+          "What do you look for in a project before you say yes?",
+          "Three things: magic, that it raises questions in me, and that it sets the wheels of my imagination turning."
+        ],
+        [
+          "What makes a story good in your eyes?",
+          "Curiosity. We, the designers and the story designers, have a whole fan of ways to draw in the viewer's curiosity. The next task, once you've caught it, is to hold it and keep it, to renew it and to vary it."
+        ],
+        [
+          "What happens when you hit a gap between the idea in your head and what can actually be made?",
+          "There's no idea that can't be made."
+        ],
+        [
+          "What has changed in the way you create since you started working with AI?",
+          "My thinking and the sharpness of my choices have grown stronger and better."
+        ],
+        [
+          "What matters most to you that people feel when they watch something you made?",
+          "A sense of wonder, joy, uplift, contentment and beauty."
+        ],
+        [
+          "Why did you choose to present yourself as a pilot on your site?",
+          "The image of a pilot flying through the sky is the one that best captures how I feel: both the sense that you can get anywhere, and the feeling a pilot gives us, that we're in good hands and can trust him.\nMy dream is that you'll trust me."
         ]
       ],
       "ui": {
