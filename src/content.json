@@ -122,6 +122,16 @@
           "kind": "next",
           "body": "Tell me what you imagine. I read every idea and get back to you."
         }
+      ],
+      "pins": [
+        {
+          "kind": "video",
+          "name": "Everything that didn't happen in Greater Tel Aviv this week.",
+          "after": "INSIDE THE TERRITORY",
+          "video": "/media/tlv/video.mp4",
+          "image": "/media/tlv/thumb.jpg",
+          "poster": "/media/tlv/poster.jpg"
+        }
       ]
     },
     {

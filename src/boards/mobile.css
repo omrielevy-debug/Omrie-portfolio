@@ -2,7 +2,7 @@
 body{margin:0}
 .tip{position:relative}@media (hover:hover){.tip::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#0E1B2C;color:#F4F1EA;border:1px solid #2B415A;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;padding:5px 8px;opacity:0;pointer-events:none;transition:opacity .15s ease;z-index:50}.tip:hover::after,.tip:focus-visible::after{opacity:1}}
 .ib img{transition:transform .15s ease}.ib:hover img{transform:scale(1.1)}
-.igt:hover{transform:rotate(-14deg) scale(1.12)!important}
+.igt:hover{transform:rotate(-14deg) scale(1.12)!important}.pinx:hover{transform:rotate(9deg) scale(1.12)!important}.pinx .ptip{opacity:0;transition:opacity .15s}.pinx:hover .ptip{opacity:1}
 html,body,#root,#root *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#root input,#root textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}#root img{-webkit-user-drag:none}
 @keyframes startpulse{0%,100%{transform:scale(1);box-shadow:0 0 18px rgba(255,107,44,.45)}50%{transform:scale(1.05);box-shadow:0 0 34px rgba(255,107,44,.8)}}
 .startpulse{animation:startpulse 1.6s ease-in-out infinite}
@@ -110,7 +110,7 @@ html,body,#root,#root *{-webkit-user-select:none;user-select:none;-webkit-touch-
 .pv{animation:pvin .35s ease-out both}
 .tip{position:relative}@media (hover:hover){.tip::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#0E1B2C;color:#F4F1EA;border:1px solid #2B415A;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;padding:5px 8px;opacity:0;pointer-events:none;transition:opacity .15s ease;z-index:50}.tip:hover::after,.tip:focus-visible::after{opacity:1}}
 .ib img{transition:transform .15s ease}.ib:hover img{transform:scale(1.1)}
-.igt:hover{transform:rotate(-14deg) scale(1.12)!important}
+.igt:hover{transform:rotate(-14deg) scale(1.12)!important}.pinx:hover{transform:rotate(9deg) scale(1.12)!important}.pinx .ptip{opacity:0;transition:opacity .15s}.pinx:hover .ptip{opacity:1}
 html,body,#root,#root *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#root input,#root textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}#root img{-webkit-user-drag:none}
 @keyframes startpulse{0%,100%{transform:scale(1);box-shadow:0 0 18px rgba(255,107,44,.45)}50%{transform:scale(1.05);box-shadow:0 0 34px rgba(255,107,44,.8)}}
 .startpulse{animation:startpulse 1.6s ease-in-out infinite}
