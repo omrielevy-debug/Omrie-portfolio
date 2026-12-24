@@ -249,6 +249,17 @@ pinLeave() { if (!this.state.pinLk) this.pinClose(); }
 pinLock(pp, e) { const st = this.state; if (st.phase !== 'timeline') return; if (st.pin === pp && st.pinLk) { this.pinClose(); return; } this.sfx('open'); if (st.pin !== pp) { this.pinVid = null; this.setState({ pin: pp, pinL: this.pinPlace(e) }); } this.setState({ pinLk: true }); const v = this.pinVid; if (v) { v.muted = false; const q = v.play(); if (q && q.catch) q.catch(() => {}); } }
 pinClose() { const v = this.pinVid; if (v) { try { v.pause(); } catch (err) {} } this.pinVid = null; if (this.state.pin) this.setState({ pin: null, pinLk: false }); }
 pinRef(el) { if (!el || el === this.pinVid) return; this.pinVid = el; el.muted = !this.state.pinLk; const p = el.play(); if (p && p.catch) p.catch(() => { el.muted = true; const q = el.play(); if (q && q.catch) q.catch(() => {}); }); }
+nxSend(ideaId, emailId, track) {
+if (this.state.nxBusy) return;
+const g = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+const idea = g(ideaId), email = g(emailId);
+if (!idea) return this.setState({ nxMsg: 'PLEASE DESCRIBE YOUR IDEA.' });
+if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return this.setState({ nxMsg: 'PLEASE CHECK YOUR EMAIL.' });
+this.setState({ nxBusy: true, nxMsg: '' });
+fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ access_key: '11a3ce53-ad3d-4994-8de3-9e41b3905247', subject: 'New project idea from omrielevy.com' + (track ? ' (' + track + ')' : ''), from_name: 'omrielevy.com', email: email, track: track, idea: idea }) })
+.then((r) => r.json()).then((j) => { const ok = j && (j.success === true || j.success === 'true'); this.setState(ok ? { nxBusy: false, sent: true, nxMsg: '' } : { nxBusy: false, nxMsg: 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }); })
+.catch(() => this.setState({ nxBusy: false, nxMsg: 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }));
+}
 ctSend() {
 if (this.state.ctBusy) return;
 const g = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
@@ -648,7 +659,7 @@ goPrev: () => { if (prev) this.openClip(prev, o.ti); },
 goNext: () => { if (next) this.openClip(next, o.ti); },
 isAbout: kind === 'about', bodyCol: kind === 'about' ? '#FFFFFF' : '#C9D4DF', isContact: kind === 'contact', isNext: kind === 'next',
 hasCta: kind === 'about' || kind === 'contact', pageCta: (kind === 'about' && st.voiceOn) ? '❚❚ PAUSE' : (ctas[kind] || ''), voiceClock: (() => { const t = Math.floor(st.voiceT || 0); return '00:' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); })() + ' / 00:01:11', voiceX: Math.min(498, (st.voiceT || 0) / 71 * 500).toFixed(1), ctaClick: () => { const oo = this.state.open; if (oo && oo.kind === 'about') this.voiceToggle(); }, 
-sent: !!st.sent, notSent: !st.sent, send: () => this.setState({ sent: true })
+sent: !!st.sent, notSent: !st.sent, send: () => this.nxSend('idea-m', 'nx-email-m', (o && o.ti != null && this.data()[o.ti]) ? this.data()[o.ti].id : ''), nxBtn: st.nxBusy ? 'SENDING…' : 'SEND TO OMRIE →', nxBtnOp: st.nxBusy ? 0.6 : 1, nxMsg: st.nxMsg || ''
 };
 }
 siteTexts() { return CONTENT.site; }
