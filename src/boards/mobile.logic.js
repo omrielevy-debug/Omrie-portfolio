@@ -657,7 +657,7 @@ caseStills: [{ label: '[PROCESS STILL 1]' }, { label: '[PROCESS STILL 2]' }, { l
 hasPrev: !!prev, hasNext: !!next, prevName: prev ? prev.name : '', nextName: next ? next.name : '',
 goPrev: () => { if (prev) this.openClip(prev, o.ti); },
 goNext: () => { if (next) this.openClip(next, o.ti); },
-isAbout: kind === 'about', bodyCol: kind === 'about' ? '#FFFFFF' : '#C9D4DF', isContact: kind === 'contact', isNext: kind === 'next',
+isAbout: kind === 'about', bodyCol: kind === 'about' ? '#FFFFFF' : '#C9D4DF', isContact: kind === 'contact', isNext: kind === 'next', svcOn: (kind === 'about' || kind === 'contact') && !!((this.siteTexts() || {}).services || {}).en, svcTitle: ((((this.siteTexts() || {}).services || {}).en || {}).title || '').toUpperCase(), svcIntro: (((this.siteTexts() || {}).services || {}).en || {}).intro || '', svcItems: ((((this.siteTexts() || {}).services || {}).en || {}).items || []).map((t) => ({ t: t })), svcContact: (((this.siteTexts() || {}).services || {}).en || {}).contact || '',
 hasCta: kind === 'about' || kind === 'contact', pageCta: (kind === 'about' && st.voiceOn) ? '❚❚ PAUSE' : (ctas[kind] || ''), voiceClock: (() => { const t = Math.floor(st.voiceT || 0); return '00:' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); })() + ' / 00:01:11', voiceX: Math.min(498, (st.voiceT || 0) / 71 * 500).toFixed(1), ctaClick: () => { const oo = this.state.open; if (oo && oo.kind === 'about') this.voiceToggle(); }, 
 sent: !!st.sent, notSent: !st.sent, send: () => this.nxSend('idea-m', 'nx-email-m', (o && o.ti != null && this.data()[o.ti]) ? this.data()[o.ti].id : ''), nxBtn: st.nxBusy ? 'SENDING…' : 'SEND TO OMRIE →', nxBtnOp: st.nxBusy ? 0.6 : 1, nxMsg: st.nxMsg || ''
 };

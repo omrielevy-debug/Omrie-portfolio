@@ -6,7 +6,53 @@
     "tagline": "AI CREATIVE TECHNOLOGIST · BUILD · VIDEO · DESIGN ·",
     "subtitle": "I tell stories, build tools and explore what’s possible when creativity meets technology.",
     "instagram": "https://www.instagram.com/omri.l_/",
-    "linkedin": "https://www.linkedin.com/in/omrie-levy-934910215/"
+    "linkedin": "https://www.linkedin.com/in/omrie-levy-934910215/",
+    "services": {
+      "en": {
+        "title": "Services",
+        "intro": "Omrie Levy (עמרי לוי) is an AI creative technologist based in Tel Aviv, Israel, and a master's student in industrial design at Bezalel Academy of Arts and Design. Available for:",
+        "items": [
+          "Video editing",
+          "AI videos",
+          "AI directing",
+          "Websites and apps (vibe coding)",
+          "Design and art direction",
+          "Product creation, including interactive children's books"
+        ],
+        "contact": "Contact: Omrielevy@gmail.com"
+      },
+      "he": {
+        "title": "שירותים",
+        "intro": "עמרי לוי (Omrie Levy) הוא AI Creative Technologist מתל אביב, וסטודנט לתואר שני בעיצוב תעשייתי בבצלאל. אפשר לפנות אליו עבור:",
+        "items": [
+          "עריכת וידאו",
+          "סרטוני AI",
+          "בימוי AI",
+          "בניית אתרים ואפליקציות (וייב קודינג)",
+          "עיצוב וארט דיירקשן",
+          "יצירת מוצרים, כולל ספרי ילדים אינטראקטיביים"
+        ],
+        "contact": "ליצירת קשר: Omrielevy@gmail.com"
+      }
+    },
+    "seo": {
+      "alternateName": "עמרי לוי",
+      "email": "Omrielevy@gmail.com",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "school": "Bezalel Academy of Arts and Design",
+      "knowsAbout": [
+        "AI video",
+        "Video editing",
+        "AI directing",
+        "Vibe coding",
+        "Web development",
+        "App development",
+        "Interactive children's books",
+        "Art direction",
+        "Industrial design"
+      ]
+    }
   },
   "tracks": [
     {

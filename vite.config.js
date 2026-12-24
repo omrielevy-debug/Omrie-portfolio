@@ -56,7 +56,7 @@ function seoData() {
       work.push({ track: TRACK_LABELS[tr.id] || tr.id, name: k.name, desc, parts });
     }
   }
-  return { name, roles, subtitle: clean(s.subtitle), about, work, sameAs };
+  return { name, roles, subtitle: clean(s.subtitle), about, work, sameAs, services: s.services || null, seo: s.seo || {} };
 }
 
 function seoPlugin() {
@@ -67,7 +67,12 @@ function seoPlugin() {
       const title = `${d.name} — ${d.roles}`;
       const og = SITE + '/og.jpg';
       const ld = { '@context': 'https://schema.org', '@graph': [
-        { '@type': 'Person', '@id': SITE + '/#person', name: d.name, jobTitle: d.roles.split(' · ')[0], description: d.subtitle, url: SITE + '/', image: og, sameAs: d.sameAs },
+        { '@type': 'Person', '@id': SITE + '/#person', name: d.name, ...(d.seo.alternateName ? { alternateName: d.seo.alternateName } : {}), jobTitle: d.roles.split(' · ')[0], description: d.subtitle, url: SITE + '/', image: og, sameAs: d.sameAs,
+          ...(d.seo.email ? { email: 'mailto:' + d.seo.email } : {}),
+          ...(d.seo.city ? { address: { '@type': 'PostalAddress', addressLocality: d.seo.city, addressCountry: d.seo.country || '' }, homeLocation: { '@type': 'Place', name: d.seo.city + ', Israel' } } : {}),
+          ...(d.seo.school ? { affiliation: { '@type': 'CollegeOrUniversity', name: d.seo.school } } : {}),
+          ...(d.seo.knowsAbout ? { knowsAbout: d.seo.knowsAbout } : {}),
+          ...(d.services && d.services.en ? { makesOffer: d.services.en.items.map((n) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: n, provider: { '@id': SITE + '/#person' }, areaServed: 'Israel' } })) } : {}) },
         { '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: `${d.name} — Portfolio`, author: { '@id': SITE + '/#person' }, inLanguage: 'en' },
         { '@type': 'ItemList', name: 'Selected work', itemListElement: d.work.map((w, i) => ({ '@type': 'ListItem', position: i + 1,
           item: { '@type': 'CreativeWork', name: w.name, genre: w.track, ...(w.desc ? { description: w.desc } : {}), ...(w.parts.length ? { hasPart: w.parts.map((n) => ({ '@type': 'CreativeWork', name: n })) } : {}), creator: { '@id': SITE + '/#person' } } })) },
@@ -93,6 +98,8 @@ function seoPlugin() {
       const groups = {};
       d.work.forEach((w) => { (groups[w.track] = groups[w.track] || []).push(w); });
       const para = (t) => t.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
+      const svcBlock = (v, lang) => v ? `<section${lang ? ` lang="${lang}" dir="rtl"` : ''}><h2>${esc(v.title)}</h2><p>${esc(v.intro)}</p><ul>${v.items.map((n) => `<li>${esc(n)}</li>`).join('')}</ul><p>${esc(v.contact)}</p></section>` : '';
+      const svcHtml = d.services ? svcBlock(d.services.en) + svcBlock(d.services.he, 'he') : '';
       const body = `<main class="seo-text">
 <h1>${esc(d.name)}</h1>
 <p>${esc(d.roles)}</p>
@@ -101,6 +108,7 @@ ${d.about ? `<section><h2>About</h2>${para(d.about)}</section>` : ''}
 <section><h2>Work</h2>
 ${Object.entries(groups).map(([g, list]) => `<h3>${esc(g)}</h3>\n${list.map((w) => `<article><h4>${esc(w.name)}</h4>${w.desc ? para(w.desc) : ''}${w.parts.length ? `<ul>${w.parts.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</article>`).join('\n')}`).join('\n')}
 </section>
+${svcHtml}
 <section><h2>Elsewhere</h2><ul>${d.sameAs.map((u) => `<li><a href="${esc(u)}">${esc(u.includes('linkedin') ? 'LinkedIn' : u.includes('instagram') ? 'Instagram' : u)}</a></li>`).join('')}</ul></section>
 </main>`;
       return html
@@ -113,6 +121,8 @@ ${Object.entries(groups).map(([g, list]) => `<h3>${esc(g)}</h3>\n${list.map((w) 
       const d = seoData();
       const lines = [`# ${d.name}`, '', `> ${d.roles}. ${d.subtitle}`, '', `Portfolio: ${SITE}/`, ...d.sameAs.map((u) => `- ${u}`), ''];
       if (d.about) lines.push('## About', '', d.about, '');
+      const svcLines = (v) => { if (v) lines.push(`## ${v.title}`, '', v.intro, '', ...v.items.map((n) => `- ${n}`), '', v.contact, ''); };
+      if (d.services) svcLines(d.services.en);
       lines.push('## Work', '');
       let g = null;
       for (const w of d.work) {
@@ -120,6 +130,7 @@ ${Object.entries(groups).map(([g, list]) => `<h3>${esc(g)}</h3>\n${list.map((w) 
         lines.push(`- **${w.name}**${w.desc ? ': ' + w.desc.replace(/\s*\n+\s*/g, ' ') : ''}${w.parts.length ? ' (' + w.parts.join(', ') + ')' : ''}`);
       }
       lines.push('');
+      if (d.services) svcLines(d.services.he);
       this.emitFile({ type: 'asset', fileName: 'llms.txt', source: lines.join('\n') });
     },
   };
