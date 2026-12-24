@@ -12,7 +12,7 @@ onVis() { const vids = [this.monVid, this.voiceEl, this.pinVid].concat(Object.va
 adminCheck() { try { fetch('/api/login', { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.authed) this.setState({ isAdmin: true }); }).catch(() => {}); } catch (err) {} }
 saveDefault() { if (this.state.saveSt === 'saving') return; this.setState({ saveSt: 'saving' }); const D = this.data(); const fail = (m) => { this.setState({ saveSt: 'error', saveMsg: m }); clearTimeout(this.saveT); this.saveT = setTimeout(() => this.setState({ saveSt: null }), 6000); };
 fetch('/api/content', { cache: 'no-store', credentials: 'same-origin' }).then((r) => r.json().then((j) => ({ ok: r.ok, j: j }))).then(({ ok, j }) => { if (!ok || !j.content) throw new Error((j && j.error) || 'not signed in'); const c = j.content; let n = 0; (c.tracks || []).forEach((tr, ti) => (tr.clips || []).forEach((k, ci) => { const m = D[ti] && D[ti].clips[ci]; if (m && m.name === k.name) { k.start = Math.round(m.start * 25) / 25; k.len = Math.round(m.len * 25) / 25; n++; } })); if (!n) throw new Error('nothing matched'); return fetch('/api/content', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: c, sha: j.sha, message: 'Arrange the timeline from the site' }) }); }).then((r) => r.json().then((j) => ({ ok: r.ok, j: j }))).then(({ ok, j }) => { if (!ok) throw new Error((j && j.error) || 'save failed'); this.setState({ saveSt: 'done' }); clearTimeout(this.saveT); this.saveT = setTimeout(() => this.setState({ saveSt: null }), 8000); }).catch((e) => fail(String((e && e.message) || e))); }
-componentDidMount() { this.layoutLoad(); this.adminCheck(); this.hintT = setTimeout(() => this.skipHint(), 1400); this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
+componentDidMount() { this.layoutLoad(); this.adminCheck(); this.hintArm(); this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
 this.wheelH = (e) => {
 const ph = this.state.phase;
 if (ph !== 'timeline' && ph !== 'page') return;
@@ -364,12 +364,18 @@ fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-
 .then((r) => r.json()).then((j) => { const ok = j && (j.success === true || j.success === 'true'); if (ok) { ['ct-name', 'ct-email', 'ct-phone', 'ct-msg'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; }); } this.setState({ ctBusy: false, ctOk: ok, ctMsg: ok ? 'MESSAGE RECEIVED. THE PILOT WILL GET BACK TO YOU.' : 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }); })
 .catch(() => this.setState({ ctBusy: false, ctOk: false, ctMsg: 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }));
 }
+hintArm() {
+const go = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', go); clearTimeout(this.hintT); this.hintT = setTimeout(() => this.skipHint(), 1400); };
+if (document.visibilityState === 'visible') go(); else document.addEventListener('visibilitychange', go);
+}
 skipHint() {
-try { if (localStorage.getItem('omr-skiphint')) return; } catch (err) {}
+const force = /[?&]hint(=|&|$)/.test(location.search);
+try { if (!force && localStorage.getItem('omr-skiphint')) return; } catch (err) {}
 if (this.state.phase !== 'intro') return;
+if (document.visibilityState !== 'visible') { this.hintArm(); return; }
 const btn = [...document.querySelectorAll('button[aria-label="VIEW MY WORK"]')].find((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
 if (!btn) return;
-try { localStorage.setItem('omr-skiphint', '1'); } catch (err) {}
+if (!force) { try { localStorage.setItem('omr-skiphint', '1'); } catch (err) {} }
 const r = btn.getBoundingClientRect(), pad = 6;
 const spot = document.createElement('div');
 spot.style.cssText = 'position:fixed;left:' + (r.left - pad) + 'px;top:' + (r.top - pad) + 'px;width:' + (r.width + pad * 2) + 'px;height:' + (r.height + pad * 2) + 'px;border-radius:10px;box-shadow:0 0 0 2px #FF6B2C,0 0 18px 4px rgba(255,107,44,.55),0 0 0 200vmax rgba(2,5,10,.55);pointer-events:none;z-index:2147483000;opacity:0;transition:opacity .35s ease';
