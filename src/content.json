@@ -33,7 +33,7 @@
           "start": 34,
           "len": 33.24,
           "kind": "product",
-          "body": "Animated interactive children's books in Hebrew. [STATUS]",
+          "body": "Animated interactive children's books in Hebrew.",
           "embed": "/book/?embed=1",
           "image": "/book/media/page_00.webp",
           "reel": true,
@@ -367,7 +367,7 @@
           "start": 87.76,
           "len": 22,
           "kind": "contact",
-          "body": "[EMAIL] · [WHATSAPP] · [INSTAGRAM]"
+          "body": "The fourth wall is down. Leave a message."
         },
         {
           "name": "+ YOUR NEXT PROJECT",

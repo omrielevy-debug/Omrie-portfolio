@@ -91,7 +91,7 @@ html,body,#root,#root *{-webkit-user-select:none;user-select:none;-webkit-touch-
 @keyframes radioin{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
 .radio{animation:radioin .35s ease-out both}
 .rdot{width:8px;height:8px;border-radius:50%;background:#FF4A3A;box-shadow:0 0 8px #FF4A3A;animation:beacon 1s linear infinite}
-.twpulse{animation:twpl 1.6s ease-out infinite}@keyframes twpl{0%{box-shadow:0 0 0 0 rgba(255,107,44,.7)}100%{box-shadow:0 0 0 14px rgba(255,107,44,0)}}.twdial .twcore{transition:transform .12s ease,filter .12s ease}.twdial.press .twcore{transform:scale(.95);filter:brightness(.82)}.twtip{transition:filter .2s}.twtip.blur{filter:blur(3px)}.twq{background:transparent;border:1px solid #2B415A;color:#F4F1EA;font-family:'JetBrains Mono',monospace;font-size:13px;padding:9px 12px;cursor:pointer;text-align:start;border-radius:4px}
+.ctin:focus{outline:none;border-color:#FF6B2C!important}.twpulse{animation:twpl 1.6s ease-out infinite}@keyframes twpl{0%{box-shadow:0 0 0 0 rgba(255,107,44,.7)}100%{box-shadow:0 0 0 14px rgba(255,107,44,0)}}.twdial .twcore{transition:transform .12s ease,filter .12s ease}.twdial.press .twcore{transform:scale(.95);filter:brightness(.82)}.twtip{transition:filter .2s}.twtip.blur{filter:blur(3px)}.twq{background:transparent;border:1px solid #2B415A;color:#F4F1EA;font-family:'JetBrains Mono',monospace;font-size:13px;padding:9px 12px;cursor:pointer;text-align:start;border-radius:4px}
 .twq:hover{border-color:#FF6B2C;color:#FF6B2C}
 @keyframes twrise{from{transform:translateY(340px)}to{transform:none}}
 @keyframes cam2push{from{transform:scale(1)}to{transform:scale(1.07)}}
