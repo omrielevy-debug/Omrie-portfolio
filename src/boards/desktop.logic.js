@@ -360,7 +360,7 @@ if (!name) return this.setState({ ctOk: false, ctMsg: 'PLEASE WRITE YOUR NAME.' 
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return this.setState({ ctOk: false, ctMsg: 'PLEASE CHECK YOUR EMAIL.' });
 if (!msg) return this.setState({ ctOk: false, ctMsg: 'PLEASE WRITE A MESSAGE.' });
 this.setState({ ctBusy: true, ctMsg: '' });
-fetch('https://formsubmit.co/ajax/Omrielevy@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ name: name, email: email, phone: phone, message: msg, _subject: 'New message from omrielevy.com', _template: 'table', _captcha: 'false' }) })
+fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ access_key: '11a3ce53-ad3d-4994-8de3-9e41b3905247', subject: 'New message from omrielevy.com', from_name: 'omrielevy.com', name: name, email: email, phone: phone, message: msg }) })
 .then((r) => r.json()).then((j) => { const ok = j && (j.success === true || j.success === 'true'); if (ok) { ['ct-name', 'ct-email', 'ct-phone', 'ct-msg'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; }); } this.setState({ ctBusy: false, ctOk: ok, ctMsg: ok ? 'MESSAGE RECEIVED. THE PILOT WILL GET BACK TO YOU.' : 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }); })
 .catch(() => this.setState({ ctBusy: false, ctOk: false, ctMsg: 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }));
 }
