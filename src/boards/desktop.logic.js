@@ -12,7 +12,7 @@ onVis() { const vids = [this.monVid, this.voiceEl, this.pinVid].concat(Object.va
 adminCheck() { try { fetch('/api/login', { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.authed) this.setState({ isAdmin: true }); }).catch(() => {}); } catch (err) {} }
 saveDefault() { if (this.state.saveSt === 'saving') return; this.setState({ saveSt: 'saving' }); const D = this.data(); const fail = (m) => { this.setState({ saveSt: 'error', saveMsg: m }); clearTimeout(this.saveT); this.saveT = setTimeout(() => this.setState({ saveSt: null }), 6000); };
 fetch('/api/content', { cache: 'no-store', credentials: 'same-origin' }).then((r) => r.json().then((j) => ({ ok: r.ok, j: j }))).then(({ ok, j }) => { if (!ok || !j.content) throw new Error((j && j.error) || 'not signed in'); const c = j.content; let n = 0; (c.tracks || []).forEach((tr, ti) => (tr.clips || []).forEach((k, ci) => { const m = D[ti] && D[ti].clips[ci]; if (m && m.name === k.name) { k.start = Math.round(m.start * 25) / 25; k.len = Math.round(m.len * 25) / 25; n++; } })); if (!n) throw new Error('nothing matched'); return fetch('/api/content', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: c, sha: j.sha, message: 'Arrange the timeline from the site' }) }); }).then((r) => r.json().then((j) => ({ ok: r.ok, j: j }))).then(({ ok, j }) => { if (!ok) throw new Error((j && j.error) || 'save failed'); this.setState({ saveSt: 'done' }); clearTimeout(this.saveT); this.saveT = setTimeout(() => this.setState({ saveSt: null }), 8000); }).catch((e) => fail(String((e && e.message) || e))); }
-componentDidMount() { this.layoutLoad(); this.adminCheck(); this.hintArm(); this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
+componentDidMount() { this.layoutLoad(); this.adminCheck(); this.deepLink(); this.hintArm(); this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
 this.wheelH = (e) => {
 const ph = this.state.phase;
 if (ph !== 'timeline' && ph !== 'page') return;
@@ -374,6 +374,23 @@ this.setState({ ctBusy: true, ctMsg: '' });
 fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ access_key: '11a3ce53-ad3d-4994-8de3-9e41b3905247', subject: 'New message from omrielevy.com', from_name: 'omrielevy.com', name: name, email: email, phone: phone, message: msg }) })
 .then((r) => r.json()).then((j) => { const ok = j && (j.success === true || j.success === 'true'); if (ok) { ['ct-name', 'ct-email', 'ct-phone', 'ct-msg'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; }); } this.setState({ ctBusy: false, ctOk: ok, ctMsg: ok ? 'MESSAGE RECEIVED. THE PILOT WILL GET BACK TO YOU.' : 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }); })
 .catch(() => this.setState({ ctBusy: false, ctOk: false, ctMsg: 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }));
+}
+workSlug(c) {
+if (!c || c.kind === 'next' || c.kind === 'about' || c.kind === 'contact' || c.blank || /^\s*\[.*\]\s*$/.test(String(c.name || ''))) return '';
+return String(c.slug || c.name || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+deepLink() {
+const m = location.pathname.match(/^\/work\/([a-z0-9-]+)\/?$/);
+if (!m) { this.urlReady = true; return; }
+// After mount the intro starts (journey); open the clip right after it so the page wins.
+setTimeout(() => { const D = this.data(); for (let i = 0; i < D.length; i++) { const c = D[i].clips.find((k) => this.workSlug(k) === m[1]); if (c) { this.openClip(c, i); break; } } this.urlReady = true; }, 0);
+}
+urlSync() {
+if (!this.urlReady || typeof history === 'undefined' || !history.replaceState) return;
+const st = this.state;
+const slug = st.phase === 'page' && st.open ? this.workSlug(st.open) : '';
+const want = slug ? '/work/' + slug : '/';
+if (location.pathname !== want) { try { history.replaceState(history.state, '', want + location.search + location.hash); } catch (err) {} }
 }
 hintArm() {
 const go = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', go); clearTimeout(this.hintT); this.hintT = setTimeout(() => this.skipHint(), 1400); };
@@ -752,6 +769,7 @@ return { pokeClass: st.poke ? (st.poke % 2 ? 'pokeA' : 'pokeB') : '', pokePE: pk
 siteTexts() { return CONTENT.site; }
 renderVals() {
 const st = this.state;
+this.urlSync();
 const ph = st.phase;
 const g = this.geom();
 const gt = this.geom('timeline');

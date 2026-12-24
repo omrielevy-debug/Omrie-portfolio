@@ -37,6 +37,10 @@ const TRACK_LABELS = { BUILD: 'Build — Products', V2: 'Design', V1: 'Video / A
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const clean = (t) => String(t || '').replace(/\[[^\]]*\]/g, '').replace(/[ \t]+\n/g, '\n').trim();
 const isPlaceholder = (t) => /^\s*\[.*\]\s*$/.test(String(t || ''));
+// Same rule as workSlug() in the boards, so /work/<slug> opens the matching clip.
+const slugOf = (k) => String(k.slug || k.name || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const imageOf = (k) => { const v = (k.videos || [])[0] || {}; const im = k.image || v.image || ((v.set || [])[0] || {}).image || ''; return im ? (im.startsWith('/') ? SITE + im : im) : ''; };
+const short = (t, n = 158) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length <= n ? x : x.slice(0, x.lastIndexOf(' ', n - 1)).replace(/[,;:\s]+$/, '') + '…'; };
 
 function seoData() {
   const c = JSON.parse(fs.readFileSync('src/content.json', 'utf8'));
@@ -53,7 +57,7 @@ function seoData() {
       if (k.kind === 'contact') continue;
       const desc = clean(k.seo || k.body);
       const parts = (k.videos || []).map((v) => v && v.name).filter((n) => n && !isPlaceholder(n));
-      work.push({ track: TRACK_LABELS[tr.id] || tr.id, name: k.name, desc, parts });
+      work.push({ track: TRACK_LABELS[tr.id] || tr.id, name: k.name, desc, parts, slug: slugOf(k), image: imageOf(k) });
     }
   }
   return { name, roles, subtitle: clean(s.subtitle), about, work, sameAs, services: s.services || null, seo: s.seo || {} };
@@ -75,7 +79,7 @@ function seoPlugin() {
           ...(d.services && d.services.en ? { makesOffer: d.services.en.items.map((n) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: n, provider: { '@id': SITE + '/#person' }, areaServed: 'Israel' } })) } : {}) },
         { '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: `${d.name} — Portfolio`, author: { '@id': SITE + '/#person' }, inLanguage: 'en' },
         { '@type': 'ItemList', name: 'Selected work', itemListElement: d.work.map((w, i) => ({ '@type': 'ListItem', position: i + 1,
-          item: { '@type': 'CreativeWork', name: w.name, genre: w.track, ...(w.desc ? { description: w.desc } : {}), ...(w.parts.length ? { hasPart: w.parts.map((n) => ({ '@type': 'CreativeWork', name: n })) } : {}), creator: { '@id': SITE + '/#person' } } })) },
+          item: { '@type': 'CreativeWork', name: w.name, url: `${SITE}/work/${w.slug}`, genre: w.track, ...(w.desc ? { description: w.desc } : {}), ...(w.parts.length ? { hasPart: w.parts.map((n) => ({ '@type': 'CreativeWork', name: n })) } : {}), creator: { '@id': SITE + '/#person' } } })) },
       ] };
       const head = [
         `<title>${esc(title)}</title>`,
@@ -106,7 +110,7 @@ function seoPlugin() {
 <p>${esc(d.subtitle)}</p>
 ${d.about ? `<section><h2>About</h2>${para(d.about)}</section>` : ''}
 <section><h2>Work</h2>
-${Object.entries(groups).map(([g, list]) => `<h3>${esc(g)}</h3>\n${list.map((w) => `<article><h4>${esc(w.name)}</h4>${w.desc ? para(w.desc) : ''}${w.parts.length ? `<ul>${w.parts.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</article>`).join('\n')}`).join('\n')}
+${Object.entries(groups).map(([g, list]) => `<h3>${esc(g)}</h3>\n${list.map((w) => `<article><h4><a href="/work/${esc(w.slug)}">${esc(w.name)}</a></h4>${w.desc ? para(w.desc) : ''}${w.parts.length ? `<ul>${w.parts.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</article>`).join('\n')}`).join('\n')}
 </section>
 ${svcHtml}
 <section><h2>Elsewhere</h2><ul>${d.sameAs.map((u) => `<li><a href="${esc(u)}">${esc(u.includes('linkedin') ? 'LinkedIn' : u.includes('instagram') ? 'Instagram' : u)}</a></li>`).join('')}</ul></section>
@@ -127,11 +131,60 @@ ${svcHtml}
       let g = null;
       for (const w of d.work) {
         if (w.track !== g) { if (g) lines.push(''); g = w.track; lines.push(`### ${g}`, ''); }
-        lines.push(`- **${w.name}**${w.desc ? ': ' + w.desc.replace(/\s*\n+\s*/g, ' ') : ''}${w.parts.length ? ' (' + w.parts.join(', ') + ')' : ''}`);
+        lines.push(`- **[${w.name}](${SITE}/work/${w.slug})**${w.desc ? ': ' + w.desc.replace(/\s*\n+\s*/g, ' ') : ''}${w.parts.length ? ' (' + w.parts.join(', ') + ')' : ''}`);
       }
       lines.push('');
       if (d.services) svcLines(d.services.he);
       this.emitFile({ type: 'asset', fileName: 'llms.txt', source: lines.join('\n') });
+      const urls = [SITE + '/', ...d.work.map((w) => `${SITE}/work/${w.slug}`)];
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n` });
+    },
+    // One page per work at /work/<slug>: the built index.html with that work's title, description,
+    // share tags, structured data and text. The app reads the address and opens that clip.
+    closeBundle() {
+      if (!fs.existsSync('dist/index.html')) return;
+      const d = seoData();
+      const base = fs.readFileSync('dist/index.html', 'utf8');
+      const para = (t) => t.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
+      for (const w of d.work) {
+        if (!w.slug) continue;
+        const url = `${SITE}/work/${w.slug}`;
+        const title = `${w.name} — ${d.name}`;
+        const desc = short(w.desc || `${w.name} by ${d.name}.`);
+        const img = w.image || SITE + '/og.jpg';
+        const ld = { '@context': 'https://schema.org', '@graph': [
+          { '@type': 'CreativeWork', '@id': url + '#work', name: w.name, url, genre: w.track, ...(w.desc ? { description: w.desc } : {}), image: img,
+            ...(w.parts.length ? { hasPart: w.parts.map((n) => ({ '@type': 'CreativeWork', name: n })) } : {}),
+            creator: { '@type': 'Person', '@id': SITE + '/#person', name: d.name, ...(d.seo.alternateName ? { alternateName: d.seo.alternateName } : {}), url: SITE + '/' } },
+          { '@type': 'BreadcrumbList', itemListElement: [
+            { '@type': 'ListItem', position: 1, name: d.name, item: SITE + '/' },
+            { '@type': 'ListItem', position: 2, name: w.name, item: url } ] },
+        ] };
+        const others = d.work.filter((o) => o.slug && o.slug !== w.slug);
+        const body = `<main class="seo-text">
+<p><a href="/">${esc(d.name)}</a> · ${esc(w.track)}</p>
+<h1>${esc(w.name)}</h1>
+${w.desc ? para(w.desc) : ''}${w.parts.length ? `<ul>${w.parts.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+<section><h2>More work by ${esc(d.name)}</h2><ul>${others.map((o) => `<li><a href="/work/${esc(o.slug)}">${esc(o.name)}</a></li>`).join('')}</ul></section>
+</main>`;
+        let h = base
+          .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`)
+          .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">`)
+          .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${url}">`)
+          .replace(/<meta property="og:type" content="[^"]*">/, '<meta property="og:type" content="article">')
+          .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(title)}">`)
+          .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(desc)}">`)
+          .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`)
+          .replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(img)}">`)
+          .replace(/<meta property="og:image:width"[^>]*>\s*<meta property="og:image:height"[^>]*>\s*/, w.image ? '' : '$&')
+          .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${esc(title)}">`)
+          .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${esc(desc)}">`)
+          .replace(/<meta name="twitter:image" content="[^"]*">/, `<meta name="twitter:image" content="${esc(img)}">`)
+          .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`)
+          .replace(/<div id="root">[\s\S]*?<\/main><\/div>/, `<div id="root">${body}</div>`);
+        fs.mkdirSync(`dist/work/${w.slug}`, { recursive: true });
+        fs.writeFileSync(`dist/work/${w.slug}/index.html`, h);
+      }
     },
   };
 }
