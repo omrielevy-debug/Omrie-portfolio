@@ -135,9 +135,9 @@ this.setState({ got: {}, now: 0, v: 0.2, w: 0 });
 this.anchor = null;
 this.setState({ phase: 'intro', cd: null, steered: false, tsx: null, tsy: null, pitch: 0, sx: 0, sy: 0, view: 0, ti: 2, x: 6, moved: false, smooth: true, face: 1, touched: false, open: null });
 this.cruiseT = Date.now(); this.loop();
-this.launch = () => { this.launch = null; if (this.state.phase !== 'intro') return; this.track('play'); this.setState({ needStart: false }); this.later(() => this.bc('pre', true), 300); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 7000); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 7600); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 8200);
-this.later(() => { this.anchor = null; this.setState({ phase: 'cruise', cd: 'GO', sx: 0, sy: 0, tsx: null, tsy: null, pitch: 0, steered: false, face: 1 }); this.cruiseT = Date.now(); this.w0 = this.state.w || 0; this.bc('go', true); this.sfx('go'); }, 8800);
-this.later(() => this.setState({ cd: null }), 9400); };
+this.launch = () => { this.launch = null; if (this.state.phase !== 'intro') return; this.track('play'); this.setState({ needStart: false }); this.later(() => this.bc('pre', true), 300); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 1500); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 2100); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 2700);
+this.later(() => { this.anchor = null; this.setState({ phase: 'cruise', cd: 'GO', sx: 0, sy: 0, tsx: null, tsy: null, pitch: 0, steered: false, face: 1 }); this.cruiseT = Date.now(); this.w0 = this.state.w || 0; this.bc('go', true); this.sfx('go'); }, 3300);
+this.later(() => this.setState({ cd: null }), 3900); };
 if (this.ac) this.launch(); else this.setState({ needStart: true });
 this.approaching = false;
 this.czDone = false; this.shotDone = false; this.missT = {}; this.bcN = {}; this.bcLast = 0; this.setState({ cz: 0, bc: null, twOpen: false, pan: 0, shot: 0 });
@@ -350,6 +350,7 @@ const now = Date.now();
 const ph = this.state.phase;
 if (ph !== 'intro' && ph !== 'cruise' && ph !== 'approach') return;
 const cur = this.state.bc;
+if (force && cur && cur.kind === 'pre' && kind !== 'pre') { const left = (cur.d || 0) * 1000 + 300 - (now - cur.t0); if (left > 0) { const w = { kind: kind }; this.bcWait = w; this.later(() => { if (this.bcWait !== w) return; this.bcWait = null; this.bc(kind, true); }, left); return; } }
 const T0 = this.twT()[this.state.lang || 'en']; const T = T0.bcM ? Object.assign({}, T0, { bc: Object.assign({}, T0.bc, T0.bcM) }) : T0;
 if (!force && cur) { const L = (T.bc[cur.kind][cur.i] || '').length; if (now - cur.t0 < Math.max(L * 28 + 1800, (cur.d || 0) * 1000 + 600)) return; }
 if (!force && this.bcLast && now - this.bcLast < 3200) return;
