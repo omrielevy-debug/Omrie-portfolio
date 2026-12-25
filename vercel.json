@@ -11,6 +11,10 @@
     {
       "source": "/work/:slug",
       "destination": "/work/:slug/index.html"
+    },
+    {
+      "source": "/cv",
+      "destination": "/cv/index.html"
     }
   ],
   "headers": [
