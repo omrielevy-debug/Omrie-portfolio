@@ -361,6 +361,12 @@ function GeneralTab({ site, onChange }) {
 // Same rule as workSlug() in the site, to show work names next to their counts.
 const slugOf = (k) => String(k.slug || k.name || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const SPECIAL = { about: 'The Pilot Introduces Himself (About)', contact: 'CONTACT', next: '+ YOUR NEXT PROJECT', blank: 'קליפים בלי עבודה (ברכט)' };
+const SOURCE_NAMES = { chatgpt: 'ChatGPT', claude: 'Claude', perplexity: 'Perplexity', gemini: 'Gemini', copilot: 'Copilot', google: 'גוגל (חיפוש)', bing: 'Bing (חיפוש)', duckduckgo: 'DuckDuckGo', instagram: 'אינסטגרם', linkedin: 'לינקדאין', facebook: 'פייסבוק', x: 'X (טוויטר)', whatsapp: 'וואטסאפ', youtube: 'יוטיוב', github: 'GitHub', email: 'מייל', direct: 'ישיר / לא ידוע' };
+const AI_SOURCES = ['chatgpt', 'claude', 'perplexity', 'gemini', 'copilot'];
+const sourceName = (k) => SOURCE_NAMES[k] || (k.startsWith('tag-') ? 'קישור מסומן: ' + k.slice(4) : k.startsWith('site-') ? k.slice(5).replace(/_/g, '.') : k);
+let regionNames = null;
+try { regionNames = new Intl.DisplayNames(['he'], { type: 'region' }); } catch (e) { /* old browser */ }
+const countryName = (cc) => (cc === 'XX' ? 'לא ידוע' : (regionNames && regionNames.of(cc)) || cc);
 const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '—');
 const shortDay = (d) => { const [, m, dd] = d.split('-'); return `${+dd}.${+m}`; };
 
@@ -400,6 +406,11 @@ function StatsTab({ tracks }) {
   const max = Math.max(1, ...days.map((d) => Number(d.visit) || 0));
   const clips = Object.entries(data.clips || {}).sort((a, b) => b[1] - a[1]);
   const cmax = Math.max(1, ...clips.map((c) => c[1]));
+  const sources = Object.entries(data.sources || {}).sort((a, b) => b[1] - a[1]);
+  const smax = Math.max(1, ...sources.map((c) => c[1]));
+  const aiTotal = sources.filter(([k]) => AI_SOURCES.includes(k)).reduce((a, [, v]) => a + v, 0);
+  const countries = Object.entries(data.countries || {}).sort((a, b) => b[1] - a[1]);
+  const gmax = Math.max(1, ...countries.map((c) => c[1]));
   const funnel = [['נכנסו לאתר', visit], ['התחילו לשחק (START ENGINE)', play], ['הגיעו לטיימליין', tl]];
 
   return (
@@ -438,6 +449,30 @@ function StatsTab({ tracks }) {
             <div key={k} className="adm-st-row">
               <div className="adm-st-label"><span dir="auto">{names[k] || SPECIAL[k] || k}</span><b>{v}</b></div>
               <div className="adm-st-bar"><div style={{ width: (v / cmax) * 100 + '%' }} /></div>
+            </div>
+          ))}
+        </section>
+      </div>
+
+      <div className="adm-st-grid">
+        <section className="adm-st-box">
+          <h3>מאיפה הגיעו</h3>
+          {!!aiTotal && <div className="adm-st-note small" style={{ marginBottom: 10 }}>{aiTotal} כניסות ממנועי AI ({pct(aiTotal, visit)})</div>}
+          {!sources.length && <div className="adm-st-note small">עוד אין נתונים בטווח הזה.</div>}
+          {sources.map(([k, v]) => (
+            <div key={k} className="adm-st-row">
+              <div className="adm-st-label"><span dir="auto">{sourceName(k)}</span><b>{v} · {pct(v, visit)}</b></div>
+              <div className="adm-st-bar"><div style={{ width: (v / smax) * 100 + '%' }} /></div>
+            </div>
+          ))}
+        </section>
+        <section className="adm-st-box">
+          <h3>מדינות</h3>
+          {!countries.length && <div className="adm-st-note small">עוד אין נתונים בטווח הזה.</div>}
+          {countries.slice(0, 12).map(([k, v]) => (
+            <div key={k} className="adm-st-row">
+              <div className="adm-st-label"><span>{countryName(k)}</span><b>{v} · {pct(v, visit)}</b></div>
+              <div className="adm-st-bar"><div style={{ width: (v / gmax) * 100 + '%' }} /></div>
             </div>
           ))}
         </section>

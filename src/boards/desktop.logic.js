@@ -401,7 +401,13 @@ this._tr = this._tr || {};
 if (e !== 'open' && e !== 'msg') { if (this._tr[e]) return; this._tr[e] = 1; }
 let v = '';
 try { v = localStorage.getItem('omr-vid') || ''; if (!/^[a-z0-9]{6,40}$/.test(v)) { v = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('omr-vid', v); } } catch (err) {}
-const body = JSON.stringify({ e: e, k: k || '', d: 'd', v: v });
+let f = '', r = '';
+if (e === 'visit') {
+// Source: a tagged link (?from=instagram, ChatGPT adds ?utm_source=chatgpt.com) or the referring site.
+try { const q = new URLSearchParams(location.search); f = q.get('from') || q.get('utm_source') || q.get('ref') || ''; if (f) { ['from', 'ref', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach((x) => q.delete(x)); const qs = q.toString(); history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } } catch (err) {}
+try { if (document.referrer) { const u = new URL(document.referrer); r = u.protocol === 'android-app:' ? document.referrer : u.hostname; } } catch (err) {}
+}
+const body = JSON.stringify({ e: e, k: k || '', f: f, r: r, d: 'd', v: v });
 if (navigator.sendBeacon) navigator.sendBeacon('/api/track', new Blob([body], { type: 'text/plain' }));
 else fetch('/api/track', { method: 'POST', body: body, keepalive: true }).catch(() => {});
 } catch (err) {}

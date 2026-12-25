@@ -13,18 +13,20 @@ export default async function handler(req, res) {
   const n = Math.max(1, Math.min(365, parseInt(req.query.days, 10) || 30));
   const days = Array.from({ length: n }, (_, i) => day(n - 1 - i));
   const cmds = [];
-  for (const t of days) cmds.push(['HGETALL', 'st:d:' + t], ['PFCOUNT', 'st:u:' + t], ['HGETALL', 'st:c:' + t]);
+  for (const t of days) cmds.push(['HGETALL', 'st:d:' + t], ['PFCOUNT', 'st:u:' + t], ['HGETALL', 'st:c:' + t], ['HGETALL', 'st:s:' + t], ['HGETALL', 'st:g:' + t]);
   cmds.push(['PFCOUNT', ...days.map((t) => 'st:u:' + t)]);
   try {
     const out = await pipeline(s, cmds);
-    const clips = {};
+    const clips = {}, sources = {}, countries = {};
+    const add = (into, from) => { for (const k in from) into[k] = (into[k] || 0) + from[k]; };
     const rows = days.map((t, i) => {
-      const d = pairs(out[i * 3]);
-      const c = pairs(out[i * 3 + 2]);
-      for (const k in c) clips[k] = (clips[k] || 0) + c[k];
-      return { day: t, uniq: Number(out[i * 3 + 1]) || 0, ...d };
+      const d = pairs(out[i * 5]);
+      add(clips, pairs(out[i * 5 + 2]));
+      add(sources, pairs(out[i * 5 + 3]));
+      add(countries, pairs(out[i * 5 + 4]));
+      return { day: t, uniq: Number(out[i * 5 + 1]) || 0, ...d };
     });
-    return res.status(200).json({ storage: true, days: rows, clips, uniq: Number(out[out.length - 1]) || 0 });
+    return res.status(200).json({ storage: true, days: rows, clips, sources, countries, uniq: Number(out[out.length - 1]) || 0 });
   } catch (e) {
     return res.status(200).json({ storage: true, error: 'storage unavailable' });
   }
