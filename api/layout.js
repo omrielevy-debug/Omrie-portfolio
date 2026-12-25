@@ -1,12 +1,14 @@
 // Shared timeline layout: any visitor can move or trim clips, and everyone sees the result.
 // The layout resets every day at midnight (Israel time).
 // Storage: an Upstash Redis database connected to this Vercel project (Storage tab).
-// Until it is connected, GET returns an empty layout and POST is ignored, so the site works as before.
+// Until it is connected (and SHARED_LAYOUT=1), GET returns an empty layout and POST is ignored, so the site works as before.
 
 const KEY = 'timeline-layout';
 const MAX_KEYS = 200;
 
 function store() {
+  // Off unless SHARED_LAYOUT=1 is set on Vercel: the Upstash database is used for site stats too.
+  if (process.env.SHARED_LAYOUT !== '1') return null;
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
   return url && token ? { url: url.replace(/\/$/, ''), token } : null;

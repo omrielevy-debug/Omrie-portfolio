@@ -356,6 +356,127 @@ function GeneralTab({ site, onChange }) {
   );
 }
 
+
+/* ----------------------------------------------------------------- stats */
+// Same rule as workSlug() in the site, to show work names next to their counts.
+const slugOf = (k) => String(k.slug || k.name || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const SPECIAL = { about: 'The Pilot Introduces Himself (About)', contact: 'CONTACT', next: '+ YOUR NEXT PROJECT', blank: 'קליפים בלי עבודה (ברכט)' };
+const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '—');
+const shortDay = (d) => { const [, m, dd] = d.split('-'); return `${+dd}.${+m}`; };
+
+function StatsTab({ tracks }) {
+  const [range, setRange] = useState(30);
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  const [hover, setHover] = useState(null);
+  const load = (n) => { setErr(''); setData(null); api('/api/stats?days=' + n).then(setData).catch((e) => setErr(e.message)); };
+  useEffect(() => { load(range); }, [range]);
+
+  const names = useMemo(() => { const m = {}; (tracks || []).forEach((t) => t.clips.forEach((k) => { m[slugOf(k)] = k.name; })); return m; }, [tracks]);
+
+  const head = (
+    <div className="adm-st-head">
+      <div>
+        <div className="adm-kicker">PRIVATE · רק אתה רואה את זה</div>
+        <h2>נתוני האתר</h2>
+      </div>
+      <div className="adm-st-range">
+        {[[1, 'היום'], [7, '7 ימים'], [30, '30 יום'], [90, '90 יום']].map(([n, l]) => (
+          <button key={n} type="button" className={'adm-btn' + (range === n ? ' primary' : ' ghost')} onClick={() => setRange(n)}>{l}</button>
+        ))}
+        <button type="button" className="adm-btn ghost" onClick={() => load(range)}>רענון</button>
+      </div>
+    </div>
+  );
+  if (err) return <div className="adm-st">{head}<div className="adm-st-note">הטעינה נכשלה: {err}</div></div>;
+  if (!data) return <div className="adm-st">{head}<div className="adm-st-note">טוען…</div></div>;
+  if (!data.storage) return <div className="adm-st">{head}<div className="adm-st-note">מאגר הנתונים (Upstash) עוד לא מחובר לפרויקט ב-Vercel, ולכן עדיין לא נאספים נתונים. אחרי החיבור והפרסום הבא הספירה מתחילה מאפס.</div></div>;
+  if (data.error) return <div className="adm-st">{head}<div className="adm-st-note">המאגר לא זמין כרגע. נסה שוב עוד רגע.</div></div>;
+
+  const days = data.days || [];
+  const sum = (f) => days.reduce((a, d) => a + (Number(d[f]) || 0), 0);
+  const visit = sum('visit'), play = sum('play'), tl = sum('timeline'), skip = sum('skip');
+  const mob = sum('visit_m'), desk = sum('visit_d'), mc = sum('msg_contact'), mn = sum('msg_next');
+  const max = Math.max(1, ...days.map((d) => Number(d.visit) || 0));
+  const clips = Object.entries(data.clips || {}).sort((a, b) => b[1] - a[1]);
+  const cmax = Math.max(1, ...clips.map((c) => c[1]));
+  const funnel = [['נכנסו לאתר', visit], ['התחילו לשחק (START ENGINE)', play], ['הגיעו לטיימליין', tl]];
+
+  return (
+    <div className="adm-st">
+      {head}
+      <div className="adm-st-tiles">
+        <div className="adm-st-tile"><span>כניסות</span><b>{visit}</b><i>{data.uniq} מבקרים שונים</i></div>
+        <div className="adm-st-tile"><span>התחילו לשחק</span><b>{play}</b><i>{pct(play, visit)} מהכניסות</i></div>
+        <div className="adm-st-tile"><span>דילגו לעבודות</span><b>{skip}</b><i>{pct(skip, visit)} לחצו VIEW MY WORK</i></div>
+        <div className="adm-st-tile"><span>הגיעו לטיימליין</span><b>{tl}</b><i>{pct(tl, visit)} מהכניסות</i></div>
+        <div className="adm-st-tile"><span>הודעות</span><b>{mc + mn}</b><i>{mc} מ-<bdi>CONTACT</bdi></i><i>{mn} מ-<bdi>YOUR NEXT PROJECT</bdi></i></div>
+      </div>
+
+      <div className="adm-st-grid">
+        <section className="adm-st-box">
+          <h3>המסלול</h3>
+          {funnel.map(([l, v]) => (
+            <div key={l} className="adm-st-row">
+              <div className="adm-st-label"><span>{l}</span><b>{v}</b></div>
+              <div className="adm-st-bar"><div style={{ width: (visit ? (v / visit) * 100 : 0) + '%' }} /></div>
+            </div>
+          ))}
+          <h3 style={{ marginTop: 22 }}>מכשירים</h3>
+          {[['מחשב', desk], ['טלפון', mob]].map(([l, v]) => (
+            <div key={l} className="adm-st-row">
+              <div className="adm-st-label"><span>{l}</span><b>{v} · {pct(v, desk + mob)}</b></div>
+              <div className="adm-st-bar"><div style={{ width: (desk + mob ? (v / (desk + mob)) * 100 : 0) + '%' }} /></div>
+            </div>
+          ))}
+        </section>
+
+        <section className="adm-st-box">
+          <h3>אילו עבודות נפתחו</h3>
+          {!clips.length && <div className="adm-st-note small">עוד לא נפתחה אף עבודה בטווח הזה.</div>}
+          {clips.map(([k, v]) => (
+            <div key={k} className="adm-st-row">
+              <div className="adm-st-label"><span dir="auto">{names[k] || SPECIAL[k] || k}</span><b>{v}</b></div>
+              <div className="adm-st-bar"><div style={{ width: (v / cmax) * 100 + '%' }} /></div>
+            </div>
+          ))}
+        </section>
+      </div>
+
+      {days.length > 1 && (
+        <section className="adm-st-box">
+          <h3>כניסות לפי יום</h3>
+          <div className="adm-st-chart" onMouseLeave={() => setHover(null)}>
+            {days.map((d, i) => (
+              <div key={d.day} className="adm-st-col" onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={0}
+                aria-label={`${shortDay(d.day)}: ${Number(d.visit) || 0} כניסות`}>
+                <div className="adm-st-colbar" style={{ height: ((Number(d.visit) || 0) / max) * 100 + '%', opacity: hover === null || hover === i ? 1 : 0.45 }} />
+              </div>
+            ))}
+            {hover !== null && days[hover] && (
+              <div className="adm-st-tip" style={{ left: `calc(${((hover + 0.5) / days.length) * 100}% )` }}>
+                <b>{shortDay(days[hover].day)}</b>
+                <span>{Number(days[hover].visit) || 0} כניסות · {Number(days[hover].play) || 0} שיחקו · {Number(days[hover].timeline) || 0} בטיימליין</span>
+              </div>
+            )}
+          </div>
+          <div className="adm-st-axis"><span>{shortDay(days[0].day)}</span><span dir="rtl">מקסימום {max} ביום</span><span>{shortDay(days[days.length - 1].day)}</span></div>
+          <details className="adm-st-table">
+            <summary>טבלה</summary>
+            <table>
+              <thead><tr><th>יום</th><th>כניסות</th><th>מבקרים שונים</th><th>שיחקו</th><th>דילגו</th><th>טיימליין</th><th>הודעות</th></tr></thead>
+              <tbody>{days.slice().reverse().map((d) => (
+                <tr key={d.day}><td>{shortDay(d.day)}</td><td>{d.visit || 0}</td><td>{d.uniq || 0}</td><td>{d.play || 0}</td><td>{d.skip || 0}</td><td>{d.timeline || 0}</td><td>{(Number(d.msg_contact) || 0) + (Number(d.msg_next) || 0)}</td></tr>
+              ))}</tbody>
+            </table>
+          </details>
+        </section>
+      )}
+      <div className="adm-st-note small">הכניסות שלך כשאתה מחובר לפאנל לא נספרות, וגם לא רובוטים. "מבקרים שונים" זו הערכה לפי דפדפן.</div>
+    </div>
+  );
+}
+
 /* ----------------------------------------------------------------- main */
 export default function Admin() {
   const [authed, setAuthed] = useState(null);
@@ -435,7 +556,7 @@ export default function Admin() {
       <header className="adm-top">
         <div className="adm-brand">OMRIE LEVY <span>· פאנל ניהול</span></div>
         <nav className="adm-tabs">
-          {[['clips', 'טיימליין'], ['tower', 'מגדל הפיקוח'], ['general', 'טקסטים כלליים']].map(([k, l]) => (
+          {[['clips', 'טיימליין'], ['tower', 'מגדל הפיקוח'], ['general', 'טקסטים כלליים'], ['stats', 'נתונים']].map(([k, l]) => (
             <button key={k} type="button" className={'adm-tab' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{l}</button>
           ))}
         </nav>
@@ -461,6 +582,7 @@ export default function Admin() {
         </div>
       )}
       {tab === 'tower' && <TowerTab tower={content.tower} onChange={(tower) => setContent({ ...content, tower })} />}
+      {tab === 'stats' && <StatsTab tracks={content.tracks} />}
       {tab === 'general' && <GeneralTab site={content.site} onChange={(site) => setContent({ ...content, site })} />}
     </div>
   );

@@ -12,7 +12,7 @@ onVis() { const vids = [this.monVid, this.voiceEl, this.pinVid].concat(Object.va
 adminCheck() { try { fetch('/api/login', { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.authed) this.setState({ isAdmin: true }); }).catch(() => {}); } catch (err) {} }
 saveDefault() { if (this.state.saveSt === 'saving') return; this.setState({ saveSt: 'saving' }); const D = this.data(); const fail = (m) => { this.setState({ saveSt: 'error', saveMsg: m }); clearTimeout(this.saveT); this.saveT = setTimeout(() => this.setState({ saveSt: null }), 6000); };
 fetch('/api/content', { cache: 'no-store', credentials: 'same-origin' }).then((r) => r.json().then((j) => ({ ok: r.ok, j: j }))).then(({ ok, j }) => { if (!ok || !j.content) throw new Error((j && j.error) || 'not signed in'); const c = j.content; let n = 0; (c.tracks || []).forEach((tr, ti) => (tr.clips || []).forEach((k, ci) => { const m = D[ti] && D[ti].clips[ci]; if (m && m.name === k.name) { k.start = Math.round(m.start * 25) / 25; k.len = Math.round(m.len * 25) / 25; n++; } })); if (!n) throw new Error('nothing matched'); return fetch('/api/content', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: c, sha: j.sha, message: 'Arrange the timeline from the site' }) }); }).then((r) => r.json().then((j) => ({ ok: r.ok, j: j }))).then(({ ok, j }) => { if (!ok) throw new Error((j && j.error) || 'save failed'); this.setState({ saveSt: 'done' }); clearTimeout(this.saveT); this.saveT = setTimeout(() => this.setState({ saveSt: null }), 8000); }).catch((e) => fail(String((e && e.message) || e))); }
-componentDidMount() { this.layoutLoad(); this.adminCheck(); this.deepLink(); this.hintArm(); this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
+componentDidMount() { this.layoutLoad(); this.adminCheck(); this.track('visit'); this.deepLink(); this.hintArm(); this.visH = () => this.onVis(); document.addEventListener('visibilitychange', this.visH);
 this.wheelH = (e) => {
 const ph = this.state.phase;
 if (ph !== 'timeline' && ph !== 'page') return;
@@ -135,7 +135,7 @@ this.setState({ got: {}, now: 0, v: 0.2, w: 0 });
 this.anchor = null;
 this.setState({ phase: 'intro', cd: null, steered: false, tsx: null, tsy: null, pitch: 0, sx: 0, sy: 0, view: 0, ti: 2, x: 6, moved: false, smooth: true, face: 1, touched: false, open: null });
 this.cruiseT = Date.now(); this.loop();
-this.launch = () => { this.launch = null; if (this.state.phase !== 'intro') return; this.setState({ needStart: false }); this.later(() => this.bc('pre', true), 300); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 7000); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 7600); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 8200);
+this.launch = () => { this.launch = null; if (this.state.phase !== 'intro') return; this.track('play'); this.setState({ needStart: false }); this.later(() => this.bc('pre', true), 300); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 7000); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 7600); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 8200);
 this.later(() => { this.anchor = null; this.setState({ phase: 'cruise', cd: 'GO', sx: 0, sy: 0, tsx: null, tsy: null, pitch: 0, steered: false, face: 1 }); this.cruiseT = Date.now(); this.w0 = this.state.w || 0; this.bc('go', true); this.sfx('go'); }, 8800);
 this.later(() => this.setState({ cd: null }), 9400); };
 if (this.ac) this.launch(); else this.setState({ needStart: true });
@@ -257,7 +257,7 @@ if (!idea) return this.setState({ nxMsg: 'PLEASE DESCRIBE YOUR IDEA.' });
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return this.setState({ nxMsg: 'PLEASE CHECK YOUR EMAIL.' });
 this.setState({ nxBusy: true, nxMsg: '' });
 fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ access_key: '11a3ce53-ad3d-4994-8de3-9e41b3905247', subject: 'New project idea from omrielevy.com' + (track ? ' (' + track + ')' : ''), from_name: 'omrielevy.com', email: email, track: track, idea: idea }) })
-.then((r) => r.json()).then((j) => { const ok = j && (j.success === true || j.success === 'true'); this.setState(ok ? { nxBusy: false, sent: true, nxMsg: '' } : { nxBusy: false, nxMsg: 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }); })
+.then((r) => r.json()).then((j) => { const ok = j && (j.success === true || j.success === 'true'); if (ok) this.track('msg', 'next'); this.setState(ok ? { nxBusy: false, sent: true, nxMsg: '' } : { nxBusy: false, nxMsg: 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }); })
 .catch(() => this.setState({ nxBusy: false, nxMsg: 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }));
 }
 ctSend() {
@@ -269,7 +269,7 @@ if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return this.setState({ ctOk: fals
 if (!msg) return this.setState({ ctOk: false, ctMsg: 'PLEASE WRITE A MESSAGE.' });
 this.setState({ ctBusy: true, ctMsg: '' });
 fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ access_key: '11a3ce53-ad3d-4994-8de3-9e41b3905247', subject: 'New message from omrielevy.com', from_name: 'omrielevy.com', name: name, email: email, phone: phone, message: msg }) })
-.then((r) => r.json()).then((j) => { const ok = j && (j.success === true || j.success === 'true'); if (ok) { ['ct-name', 'ct-email', 'ct-phone', 'ct-msg'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; }); } this.setState({ ctBusy: false, ctOk: ok, ctMsg: ok ? 'MESSAGE RECEIVED. THE PILOT WILL GET BACK TO YOU.' : 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }); })
+.then((r) => r.json()).then((j) => { const ok = j && (j.success === true || j.success === 'true'); if (ok) { this.track('msg', 'contact'); ['ct-name', 'ct-email', 'ct-phone', 'ct-msg'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; }); } this.setState({ ctBusy: false, ctOk: ok, ctMsg: ok ? 'MESSAGE RECEIVED. THE PILOT WILL GET BACK TO YOU.' : 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }); })
 .catch(() => this.setState({ ctBusy: false, ctOk: false, ctMsg: 'NOT SENT. PLEASE TRY AGAIN, OR EMAIL ME DIRECTLY.' }));
 }
 workSlug(c) {
@@ -286,8 +286,22 @@ urlSync() {
 if (!this.urlReady || typeof history === 'undefined' || !history.replaceState) return;
 const st = this.state;
 const slug = st.phase === 'page' && st.open ? this.workSlug(st.open) : '';
+if (st.phase === 'timeline' || st.phase === 'page') this.track('timeline');
 const want = slug ? '/work/' + slug : '/';
 if (location.pathname !== want) { try { history.replaceState(history.state, '', want + location.search + location.hash); } catch (err) {} }
+}
+track(e, k) {
+// Private stats for /admin (see api/track.js). Once per page load for the funnel steps.
+try {
+if (navigator.webdriver) return;
+this._tr = this._tr || {};
+if (e !== 'open' && e !== 'msg') { if (this._tr[e]) return; this._tr[e] = 1; }
+let v = '';
+try { v = localStorage.getItem('omr-vid') || ''; if (!/^[a-z0-9]{6,40}$/.test(v)) { v = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('omr-vid', v); } } catch (err) {}
+const body = JSON.stringify({ e: e, k: k || '', d: 'm', v: v });
+if (navigator.sendBeacon) navigator.sendBeacon('/api/track', new Blob([body], { type: 'text/plain' }));
+else fetch('/api/track', { method: 'POST', body: body, keepalive: true }).catch(() => {});
+} catch (err) {}
 }
 hintArm() {
 const go = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', go); clearTimeout(this.hintT); this.hintT = setTimeout(() => this.skipHint(), 1400); };
@@ -514,7 +528,7 @@ this.czT = Date.now(); this.camT0 = null; this.setState({ cz: 1 });
 this.later(() => { this.czT = Date.now(); this.setState({ cz: 2 }); }, 3700);
 this.later(() => { this.setState({ cz: 0 }); this.sfx('whoosh', 1); }, 4950);
 }
-skip() { this.clearT(); this.approaching = true; this.setState({ bc: null, pan: 0, shot: 0, twOpen: false, cd: null, cz: 0, phase: 'timeline', view: 0, ti: 2, x: 6, touched: false }); }
+skip() { this.track('skip'); this.clearT(); this.approaching = true; this.setState({ bc: null, pan: 0, shot: 0, twOpen: false, cd: null, cz: 0, phase: 'timeline', view: 0, ti: 2, x: 6, touched: false }); }
 data() {
 if (this._d) return this._d;
 this._d = JSON.parse(JSON.stringify(CONTENT.tracks));
@@ -570,6 +584,7 @@ voiceToggle() { if (!this.voiceEl) { const a = new Audio('/media/about/voice.mp3
 voiceStop() { if (this.voiceEl) { try { this.voiceEl.pause(); this.voiceEl.currentTime = 0; } catch (err) {} } if (this.state.voiceOn || this.state.voiceT) this.setState({ voiceOn: false, voiceT: 0 }); }
 openClip(c, ti) { this.voiceStop(); this.pinClose(); if (c && c.kind === 'about') this.voiceToggle();
 if (!c) return;
+this.track('open', this.workSlug(c) || (c.blank ? 'blank' : c.kind));
 clearTimeout(this.autoT); this.autoT = setTimeout(() => this.autoPlay(), 1300);
 this.sfx('open');
 if (this.panel) this.panel.scrollTop = 0;
