@@ -140,7 +140,7 @@ export function startPov(o) {
     m.position.set((Math.random() - 0.5) * RANGE_X * 1.7, -6 + Math.random() * (RANGE_Y + 4), z);
     m.rotation.y = -1.22 + (Math.random() - 0.5) * 0.12;
     scene.add(m);
-    return { key: c.key, m, mats: [side, face, halo.material], done: false, t: 0, bob: Math.random() * 6 };
+    return { key: c.key, ti: c.ti, label: c.label, m, mats: [side, face, halo.material], done: false, t: 0, bob: Math.random() * 6 };
   });
   const endZ = cards.length ? -(300 + (cards.length - 1) * GAP) - 120 : -900;
 
@@ -178,18 +178,28 @@ export function startPov(o) {
   const onResize = () => { renderer.setSize(W(), H(), false); camera.aspect = W() / H(); camera.updateProjectionMatrix(); place(); };
   const ro = new ResizeObserver(onResize); ro.observe(host);
 
-  let stopped = false, raf = 0, last = performance.now(), cx = 0, cy = 0, vx = 0, ended = false, t0 = last;
+  const counterPoint = (ti) => {
+    const lbl = ['BUILD', 'DESIGN', 'VIDEO'][ti] || 'BUILD';
+    let px = W() / 2, py = 40;
+    const el = [...document.querySelectorAll('span')].find((e) => e.textContent.trim().startsWith(lbl + ' ') && e.textContent.includes('/'));
+    if (el) { const r = el.getBoundingClientRect(), hr = host.getBoundingClientRect(); const k = hr.width / (host.clientWidth || hr.width); px = (r.left + r.width / 2 - hr.left) / k; py = (r.top + r.height / 2 - hr.top) / k; }
+    const v = new THREE.Vector3((px / W()) * 2 - 1, -(py / H()) * 2 + 1, 0.5).unproject(camera);
+    const dir = v.sub(camera.getWorldPosition(new THREE.Vector3())).normalize();
+    return camera.getWorldPosition(new THREE.Vector3()).add(dir.multiplyScalar(45));
+  };
+  let stopped = false, raf = 0, last = performance.now(), cx = 0, cy = 0, vx = 0, svx = 0, svy = 0, ended = false, t0 = last;
   const step = (now) => {
     if (stopped) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     const kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
     const ky = (keys.arrowup || keys.w ? 1 : 0) - (keys.arrowdown || keys.s ? 1 : 0);
-    if (kx || ky) { tx = Math.max(-RANGE_X, Math.min(RANGE_X, tx + kx * 110 * dt)); ty = Math.max(-RANGE_Y, Math.min(RANGE_Y, ty + ky * 70 * dt)); }
-    const nx = cx + (tx - cx) * Math.min(1, dt * 4), ny = cy + (ty - cy) * Math.min(1, dt * 4);
+    svx += (kx * 95 - svx) * Math.min(1, dt * 3); svy += (ky * 60 - svy) * Math.min(1, dt * 3);
+    if (Math.abs(svx) > 0.5 || Math.abs(svy) > 0.5) { tx = Math.max(-RANGE_X, Math.min(RANGE_X, tx + svx * dt)); ty = Math.max(-RANGE_Y, Math.min(RANGE_Y, ty + svy * dt)); }
+    const nx = cx + (tx - cx) * Math.min(1, dt * 2.2), ny = cy + (ty - cy) * Math.min(1, dt * 2.2);
     vx = (nx - cx) / Math.max(dt, 1e-3); cx = nx; cy = ny;
     rig.position.x = cx; rig.position.y = cy; rig.position.z -= SPEED * dt;
-    const roll = Math.max(-0.35, Math.min(0.35, -vx * 0.006));
-    camera.rotation.z += (roll - camera.rotation.z) * Math.min(1, dt * 6);
+    const roll = Math.max(-0.26, Math.min(0.26, -vx * 0.0045));
+    camera.rotation.z += (roll - camera.rotation.z) * Math.min(1, dt * 2.5);
     camera.rotation.x = (ty - cy) * 0.004;
     const shake = Math.sin(now * 0.05) * 0.6 + Math.sin(now * 0.031) * 0.4;
     ov.style.transform = 'rotate(' + (camera.rotation.z * 57.3 * 0.55).toFixed(2) + 'deg) translateY(' + (shake + (cy - ty) * 0.6).toFixed(1) + 'px)';
@@ -202,7 +212,7 @@ export function startPov(o) {
     // clips
     cards.forEach((c) => {
       const m = c.m;
-      if (c.done) { c.t += dt; m.position.lerp(new THREE.Vector3(cx, cy - 30, rz - 40), Math.min(1, dt * 7)); m.scale.multiplyScalar(1 - dt * 2.5); const op = Math.max(0, 1 - c.t * 2.4); c.mats.forEach((mt) => { mt.transparent = true; mt.opacity = op; }); return; }
+      if (c.done) { c.t += dt; const goal = counterPoint(c.ti); m.position.lerp(goal, Math.min(1, dt * 6)); m.quaternion.slerp(camera.getWorldQuaternion(new THREE.Quaternion()), Math.min(1, dt * 8)); const sc = Math.max(0.12, 1 - c.t * 1.6); m.scale.setScalar(sc); const op = c.t < 0.45 ? 1 : Math.max(0, 1 - (c.t - 0.45) * 4); c.mats.forEach((mt) => { mt.transparent = true; mt.opacity = op; }); if (op <= 0) m.visible = false; return; }
       m.position.y += Math.sin(now * 0.002 + c.bob) * 0.03;
       const dz = m.position.z - rz;
       if (dz > -8 && dz < 10) {
@@ -214,6 +224,7 @@ export function startPov(o) {
     if (!ended && (rz < endZ || now - t0 > (o.maxMs || 16000))) { ended = true; if (o.onEnd) o.onEnd(); }
     if (!stopped) raf = requestAnimationFrame(step);
   };
+  renderer.render(scene, camera);
   raf = requestAnimationFrame(step);
 
   return {
