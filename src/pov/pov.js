@@ -61,8 +61,8 @@ export function startPov(o) {
 
   const scene = new THREE.Scene();
   scene.background = skyTexture();
-  scene.fog = new THREE.Fog(0x0b1a2f, 1800, 12500);
-  const camera = new THREE.PerspectiveCamera(mobile ? 72 : 60, W() / H(), 1, 16000);
+  scene.fog = new THREE.Fog(0x0b1a2f, 2500, 24000);
+  const camera = new THREE.PerspectiveCamera(mobile ? 72 : 60, W() / H(), 1, 30000);
   const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
   scene.add(new THREE.AmbientLight(0xbfd2ff, 1.1));
   const key = new THREE.DirectionalLight(0xffe2c0, 1.4); key.position.set(-1, 2, 1); scene.add(key);
@@ -90,13 +90,13 @@ export function startPov(o) {
   const lgeo = track(new THREE.BufferGeometry()); lgeo.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lgeo.setAttribute('color', new THREE.BufferAttribute(lc, 3));
   const lights = new THREE.Points(lgeo, track(new THREE.PointsMaterial({ size: 3.2, vertexColors: true, map: track(glowTexture('255,255,255')), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
   scene.add(lights);
-  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(40000, 40000)), track(new THREE.MeshBasicMaterial({ color: 0x050a12 })));
+  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(80000, 80000)), track(new THREE.MeshBasicMaterial({ color: 0x050a12 })));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -200; scene.add(ground);
 
   // The timeline, spread out in 3D off to the right.
   const tracks = o.tracks || [];
   // Far ahead, standing on its side like the clips: its face turned sideways, running away from us.
-  const FAR = -7600, TLX = mobile ? 650 : 2800;
+  const FAR = -16000, TLX = mobile ? 1350 : 5900;
   const TLO = new THREE.Group(); TLO.position.set(TLX, -40, FAR); TLO.rotation.y = 0.2; scene.add(TLO);
   const TL = new THREE.Group(); TL.rotation.z = Math.PI / 2; TLO.add(TL);
   const SEC = 6.8, rowW = 80, rows = Math.max(1, tracks.length), baseW = rows * rowW + 16, LEN = 312 * SEC;
