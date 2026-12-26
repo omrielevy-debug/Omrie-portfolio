@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const SPEED = 110;          // world units per second
 const GAP = 105;           // distance between clip cards
-const CATCH_X = 26, CATCH_Y = 16;
+const CATCH_X = 32, CATCH_Y = 20;
 const RANGE_X = 70, RANGE_Y = 38;
 
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -223,7 +223,7 @@ export function startPov(o) {
   window.addEventListener('keydown', kd, { passive: false }); window.addEventListener('keyup', ku);
   let drag = null; let tx = 0, ty = 0;
   const pd = (e) => { drag = { x: e.clientX, y: e.clientY, tx, ty }; host.style.cursor = 'grabbing'; try { host.setPointerCapture(e.pointerId); } catch (err) {} };
-  const pm = (e) => { if (!drag) return; const r = host.getBoundingClientRect(); const sx = (RANGE_X * 2.4) / r.width, sy = (RANGE_Y * 2.4) / r.height;
+  const pm = (e) => { if (!drag) return; const r = host.getBoundingClientRect(); const sx = (RANGE_X * 3.2) / r.width, sy = (RANGE_Y * 3.2) / r.height;
     tx = Math.max(-RANGE_X, Math.min(RANGE_X, drag.tx + (e.clientX - drag.x) * sx)); ty = Math.max(-RANGE_Y, Math.min(RANGE_Y, drag.ty - (e.clientY - drag.y) * sy)); };
   const pu = () => { drag = null; host.style.cursor = 'grab'; };
   host.addEventListener('pointerdown', pd); host.addEventListener('pointermove', pm); host.addEventListener('pointerup', pu); host.addEventListener('pointercancel', pu);
@@ -245,13 +245,13 @@ export function startPov(o) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     const kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
     const ky = (keys.arrowup || keys.w ? 1 : 0) - (keys.arrowdown || keys.s ? 1 : 0);
-    svx += (kx * 95 - svx) * Math.min(1, dt * 3); svy += (ky * 60 - svy) * Math.min(1, dt * 3);
+    svx += (kx * 160 - svx) * Math.min(1, dt * 7); svy += (ky * 100 - svy) * Math.min(1, dt * 7);
     if (Math.abs(svx) > 0.5 || Math.abs(svy) > 0.5) { tx = Math.max(-RANGE_X, Math.min(RANGE_X, tx + svx * dt)); ty = Math.max(-RANGE_Y, Math.min(RANGE_Y, ty + svy * dt)); }
-    const nx = cx + (tx - cx) * Math.min(1, dt * 2.2), ny = cy + (ty - cy) * Math.min(1, dt * 2.2);
+    const nx = cx + (tx - cx) * Math.min(1, dt * 5), ny = cy + (ty - cy) * Math.min(1, dt * 5);
     vx = (nx - cx) / Math.max(dt, 1e-3); cx = nx; cy = ny;
     rig.position.x = cx; rig.position.y = cy; rig.position.z -= SPEED * dt;
-    const roll = Math.max(-0.26, Math.min(0.26, -vx * 0.0045));
-    camera.rotation.z += (roll - camera.rotation.z) * Math.min(1, dt * 2.5);
+    const roll = Math.max(-0.26, Math.min(0.26, -vx * 0.0028));
+    camera.rotation.z += (roll - camera.rotation.z) * Math.min(1, dt * 4);
     camera.rotation.x = (ty - cy) * 0.004;
     const shake = Math.sin(now * 0.05) * 0.6 + Math.sin(now * 0.031) * 0.4;
     ov.style.transform = 'rotate(' + (camera.rotation.z * 57.3 * 0.55).toFixed(2) + 'deg) translateY(' + (shake + (cy - ty) * 0.6).toFixed(1) + 'px)';
@@ -274,7 +274,9 @@ export function startPov(o) {
       if (dz > 40) m.visible = false;
     });
     renderer.render(scene, camera);
-    if (!ended && (rz < endZ || now - t0 > (o.maxMs || 16000))) { ended = true; if (o.onEnd) o.onEnd(); }
+    // the shot ends on time while clips are still coming, so the cut back to the side view feels continuous
+    const allGone = cards.every((c) => c.done || c.m.position.z - rz > 10);
+    if (!ended && (now - t0 > (o.durMs || 10500) || allGone)) { ended = true; if (o.onEnd) o.onEnd(cards.filter((c) => c.done || c.m.position.z - rz > -10).map((c) => c.key)); }
     if (!stopped) raf = requestAnimationFrame(step);
   };
   renderer.render(scene, camera);
