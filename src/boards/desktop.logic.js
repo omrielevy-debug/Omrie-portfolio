@@ -156,6 +156,7 @@ if (ph === 'cruise') {
 const el = tnow - (this.cruiseT || tnow);
 const fast = base * Math.min(1.8, 1 + 0.1 * caught);
 const rel = (st.w || 0) - (this.w0 || 0);
+if (!this.povPrepT && !this.povDone && !st.shot && !this.approaching && el > 3600) setTimeout(() => this.povPrep(), 0);
 if (!this.povDone && !st.shot && !this.approaching && el > 6000) { this.povDone = true; this.czDone = true; setTimeout(() => this.povStart(), 0); }
 const lastD = this.airSet().reduce((m, a) => Math.max(m, a.d), 0);
 target = rel < lastD + 1450 + this.extX() ? fast : base * 0.6;
@@ -618,26 +619,37 @@ this.setState({ twk: (this.state.twk || 0) + 1 });
 if (!busy || !this.state.twOpen) { clearInterval(this.twIv); this.twIv = null; }
 }, 50);
 }
-povStart() {
-if (this.pov || !this.povHost || this.state.phase !== 'cruise' || this.state.shot) return;
+povPrep() {
+// build the 3D eyes view hidden, a few seconds before the cut, so the cut itself is instant
+if (this.povPrepT || this.pov || !this.povHost || this.state.phase !== 'cruise') return;
 const st = this.state; const D = this.data(); const got = st.got || {};
 const w = st.w || 0, w0 = this.w0 || 0;
 const list = this.airSet().filter((a) => !got[a.key] && (1500 + this.extX() - (w - w0 - a.d)) > 560).sort((a, b) => a.d - b.d).slice(0, 14);
 if (!list.length) return;
-this.povList = list;
+this.povList = list; this.povPrepT = Date.now();
 const lbl = ['BUILD', 'DESIGN', 'VIDEO'];
 const clips = list.map((a) => { const tr = D[a.ti]; const c = tr.clips[a.ci]; return { key: a.key, ti: a.ti, label: lbl[a.ti], name: c.name, color: tr.color, bg: tr.bg }; });
 const ck = new Image(); ck.src = '/media/pov/cockpit.webp';
 const ready = new Promise((res) => { if (ck.complete) res(); else { ck.onload = res; ck.onerror = res; setTimeout(res, 1500); } });
-Promise.all([import('../pov/pov.js'), ready]).then(([M]) => {
-if (this.pov || !this.povHost || this.state.phase !== 'cruise' || this.state.shot) return;
-this.setState({ shot: 4 }); this.sfx('cut');
-this.pov = M.startPov({ host: this.povHost, mobile: false, clips: clips, tracks: D, cockpitSrc: '/media/pov/cockpit.webp', towerSrc: '/assets/0aee11802c10.webp', moonSrc: '/assets/3e8e475db63c.jpg', faceSrc: '/assets/754d966fc6a5.webp', smileSrc: '/assets/dea211f72779.webp', onHit: () => this.sfx('catch'), onCatch: (k) => this.povCatch(k), onEnd: (ps) => this.povEnd(ps) });
-}).catch(() => this.povEnd());
+this.povReady = Promise.all([import('../pov/pov.js'), ready]).then(([M]) => {
+if (this.pov || !this.povHost || this.state.phase !== 'cruise' || !this.povPrepT) return false;
+this.pov = M.startPov({ host: this.povHost, hidden: true, mobile: false, clips: clips, tracks: D, cockpitSrc: '/media/pov/cockpit.webp', towerSrc: '/assets/0aee11802c10.webp', moonSrc: '/assets/3e8e475db63c.jpg', faceSrc: '/assets/754d966fc6a5.webp', smileSrc: '/assets/dea211f72779.webp', onHit: () => this.sfx('catch'), onCatch: (k) => this.povCatch(k), onEnd: (ps) => this.povEnd(ps) });
+return true;
+}).catch(() => false);
+}
+povStart() {
+if (!this.povPrepT) this.povPrep();
+if (!this.povReady) return;
+this.povReady.then((ok) => {
+if (!ok || !this.pov || this.state.phase !== 'cruise' || this.state.shot) return;
+// clips caught in the side view while the eyes view was being prepared don't fly again
+const got = this.state.got || {}; this.pov.drop(Object.keys(got));
+this.setState({ shot: 4 }); this.sfx('cut'); this.pov.reveal();
+});
 }
 povCatch(k) { const st = this.state; const got = Object.assign({}, st.got || {}); if (got[k]) return; const first = Object.keys(got).length === 0; got[k] = st.now || 1; this.setState({ got: got }); const a = this.airSet().find((x) => x.key === k); this.bc(first ? 'first' : ['build', 'design', 'video'][a ? a.ti : 0], first); }
 extX() { const W = window.innerWidth || 1440, H = window.innerHeight || 900; const sc = Math.min(W / 1440, H / 900); return Math.max(0, Math.round((W / sc - 1440) / 2)); }
-povStop() { if (this.pov) { try { this.pov.stop(); } catch (err) {} this.pov = null; } }
+povStop() { this.povPrepT = 0; this.povReady = null; if (this.pov) { try { this.pov.stop(); } catch (err) {} this.pov = null; } }
 povEnd(passed) { this.povStop(); if (this.state.shot !== 4) return;
 const list = this.povList || []; const w0 = this.w0 || 0; const got = this.state.got || {}; const P = {}; (passed || []).forEach((k) => { P[k] = true; });
 const dMin = list.length ? Math.min.apply(null, list.map((a) => a.d)) : 0;

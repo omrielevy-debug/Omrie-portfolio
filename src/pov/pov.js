@@ -49,11 +49,13 @@ function glowTexture(rgb) {
 export function startPov(o) {
   const host = o.host; const mobile = !!o.mobile;
   host.innerHTML = '';
-  host.style.pointerEvents = 'auto'; host.style.touchAction = 'none'; host.style.overflow = 'hidden'; host.style.cursor = 'grab';
+  let shown = !o.hidden;
+  host.style.visibility = shown ? 'visible' : 'hidden';
+  host.style.pointerEvents = shown ? 'auto' : 'none'; host.style.touchAction = 'none'; host.style.overflow = 'hidden'; host.style.cursor = 'grab';
   const W = () => host.clientWidth || 1440, H = () => host.clientHeight || 900;
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(mobile ? 1.5 : 2, window.devicePixelRatio || 1));
   renderer.setSize(W(), H(), false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const cv = renderer.domElement; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
@@ -84,7 +86,7 @@ export function startPov(o) {
     const s = new THREE.Sprite(m); s.scale.set(260, 260, 1); s.position.set(900, 620, -2400); sky.add(s); }
 
   // City lights far below, recycled as we fly over them.
-  const LN = mobile ? 2200 : 4200, lp = new Float32Array(LN * 3), lc = new Float32Array(LN * 3);
+  const LN = mobile ? 1300 : 4200, lp = new Float32Array(LN * 3), lc = new Float32Array(LN * 3);
   const warm = [[1, 0.78, 0.45], [1, 0.62, 0.3], [0.85, 0.9, 1], [1, 0.9, 0.7]];
   for (let i = 0; i < LN; i++) { lp[i * 3] = (Math.random() - 0.5) * 3600; lp[i * 3 + 1] = -190 - Math.random() * 6; lp[i * 3 + 2] = -250 - Math.random() * 3600; const k = warm[i % 4]; lc.set(k, i * 3); }
   const lgeo = track(new THREE.BufferGeometry()); lgeo.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lgeo.setAttribute('color', new THREE.BufferAttribute(lc, 3));
@@ -123,7 +125,7 @@ export function startPov(o) {
 
   // The control tower, waiting in the distance.
   const tower = new THREE.Group(); tower.position.set(0, -160, -LEN - 180); TLO.add(tower);
-  if (o.towerSrc) { const tm = track(new THREE.SpriteMaterial({ map: track(loader.load(o.towerSrc, (t) => { t.colorSpace = THREE.SRGBColorSpace; })), fog: true }));
+  if (o.towerSrc) { const tm = track(new THREE.SpriteMaterial({ map: track(loader.load(o.towerSrc, (t) => { t.colorSpace = THREE.SRGBColorSpace; try { renderer.initTexture(t); } catch (err) {} })), fog: true }));
     const ts = new THREE.Sprite(tm); ts.center.set(0.5, 0); ts.scale.set(300, 850, 1); tower.add(ts); }
   const beacon = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: track(glowTexture('255,90,60')), blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
   beacon.position.set(0, 870, 0); beacon.scale.set(110, 110, 1); tower.add(beacon);
@@ -279,10 +281,20 @@ export function startPov(o) {
     if (!ended && (now - t0 > (o.durMs || 10500) || allGone)) { ended = true; if (o.onEnd) o.onEnd(cards.filter((c) => c.done || c.m.position.z - rz > -10).map((c) => c.key)); }
     if (!stopped) raf = requestAnimationFrame(step);
   };
-  renderer.render(scene, camera);
-  raf = requestAnimationFrame(step);
+  const upload = () => { disposables.forEach((d) => { if (d && d.isTexture) { try { renderer.initTexture(d); } catch (err) {} } }); };
+  const warmUp = () => { upload(); renderer.render(scene, camera); };
+  // shaders compile in the background where the browser supports it, so the side view keeps flowing meanwhile
+  if (renderer.compileAsync) renderer.compileAsync(scene, camera).then(() => { if (!stopped) warmUp(); }).catch(() => { if (!stopped) warmUp(); });
+  else warmUp();
+  if (shown) raf = requestAnimationFrame(step);
 
   return {
+    reveal() {
+      if (shown || stopped) return; shown = true;
+      host.style.visibility = 'visible'; host.style.pointerEvents = 'auto';
+      last = performance.now(); t0 = last; raf = requestAnimationFrame(step);
+    },
+    drop(keys) { const K = {}; (keys || []).forEach((k) => { K[k] = true; }); cards.forEach((c) => { if (K[c.key] && !c.done) { c.done = true; c.m.visible = false; } }); },
     stop() {
       if (stopped) return; stopped = true; clearTimeout(smileT);
       cancelAnimationFrame(raf); ro.disconnect();
@@ -290,7 +302,7 @@ export function startPov(o) {
       host.removeEventListener('pointerdown', pd); host.removeEventListener('pointermove', pm); host.removeEventListener('pointerup', pu); host.removeEventListener('pointercancel', pu);
       disposables.forEach((d) => { try { d.dispose(); } catch (err) {} });
       renderer.dispose(); try { renderer.forceContextLoss(); } catch (err) {}
-      host.innerHTML = ''; host.style.pointerEvents = 'none'; host.style.cursor = '';
+      host.innerHTML = ''; host.style.pointerEvents = 'none'; host.style.cursor = ''; host.style.visibility = '';
     },
   };
 }
