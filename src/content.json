@@ -36,7 +36,11 @@
       }
     },
     "seo": {
-      "alternateName": ["עמרי לוי", "עומרי לוי", "Omri Levy"],
+      "alternateName": [
+        "עמרי לוי",
+        "עומרי לוי",
+        "Omri Levy"
+      ],
       "email": "Omrielevy@gmail.com",
       "city": "Tel Aviv",
       "country": "IL",
@@ -151,7 +155,7 @@
       "clips": [
         {
           "name": "INSIDE THE TERRITORY",
-          "start": 10,
+          "start": 7,
           "len": 22,
           "kind": "design",
           "body": "",
@@ -298,7 +302,7 @@
         },
         {
           "name": "A TATTOO OF A STORY",
-          "start": 186,
+          "start": 191,
           "len": 21.24,
           "kind": "video",
           "body": "Editing for A Tattoo of a Story, the digital course of Lior Rubin, one of Israel's leading hand-poke tattoo artists. 80 lessons, shaped from many hours of studio footage into a calm, clear learning flow, from the roots of the craft through technique to the finished piece. Below are a few short samples from the course.",
@@ -373,7 +377,7 @@
         },
         {
           "name": "A Penguin Is a Penguin",
-          "start": 148,
+          "start": 154,
           "len": 21.76,
           "kind": "video",
           "body": "[ONE-LINE DESCRIPTION]",
