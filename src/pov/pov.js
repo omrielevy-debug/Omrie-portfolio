@@ -1,0 +1,228 @@
+// First-person (pilot's eyes) flight shot, rendered with three.js.
+// startPov(opts) mounts a canvas + cockpit overlay into opts.host and returns { stop }.
+import * as THREE from 'three';
+
+const SPEED = 110;          // world units per second
+const GAP = 105;           // distance between clip cards
+const CATCH_X = 26, CATCH_Y = 16;
+const RANGE_X = 70, RANGE_Y = 38;
+
+function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+function cardTexture(label, name, color, bg) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 120;
+  const g = c.getContext('2d');
+  g.shadowColor = color; g.shadowBlur = 18;
+  roundRect(g, 12, 12, 488, 96, 10); g.fillStyle = bg; g.fill();
+  g.shadowBlur = 0; g.lineWidth = 3; g.strokeStyle = color; g.stroke();
+  g.fillStyle = color; g.font = '600 22px "JetBrains Mono", monospace'; g.textBaseline = 'middle';
+  g.fillText(label, 34, 60);
+  const lw = g.measureText(label).width;
+  g.fillStyle = '#F4F1EA'; g.font = '700 30px Inter, system-ui, sans-serif';
+  let n = name; while (g.measureText(n).width > 470 - lw - 30 && n.length > 4) n = n.slice(0, -2);
+  if (n !== name) n = n.trim() + '…';
+  g.fillText(n, 34 + lw + 18, 61);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+function textTexture(txt, color, size, w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.fillStyle = color; g.font = size; g.textBaseline = 'middle'; g.fillText(txt, 8, h / 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function skyTexture() {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+  const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#02060d'); gr.addColorStop(0.45, '#081a33'); gr.addColorStop(0.62, '#1d3f66'); gr.addColorStop(0.72, '#0d1d33'); gr.addColorStop(1, '#03070d');
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function glowTexture(rgb) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(' + rgb + ',1)'); gr.addColorStop(0.35, 'rgba(' + rgb + ',.45)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+
+export function startPov(o) {
+  const host = o.host; const mobile = !!o.mobile;
+  host.innerHTML = '';
+  host.style.pointerEvents = 'auto'; host.style.touchAction = 'none'; host.style.overflow = 'hidden'; host.style.cursor = 'grab';
+  const W = () => host.clientWidth || 1440, H = () => host.clientHeight || 900;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setSize(W(), H(), false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const cv = renderer.domElement; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+  host.appendChild(cv);
+
+  const scene = new THREE.Scene();
+  scene.background = skyTexture();
+  scene.fog = new THREE.Fog(0x0b1a2f, 700, 6400);
+  const camera = new THREE.PerspectiveCamera(mobile ? 72 : 60, W() / H(), 1, 9000);
+  const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+  scene.add(new THREE.AmbientLight(0xbfd2ff, 1.1));
+  const key = new THREE.DirectionalLight(0xffe2c0, 1.4); key.position.set(-1, 2, 1); scene.add(key);
+
+  const loader = new THREE.TextureLoader();
+  const disposables = [];
+  const track = (x) => { disposables.push(x); return x; };
+
+  // Stars and moon ride with the camera, so they never come closer.
+  const sky = new THREE.Group(); rig.add(sky);
+  { const n = 700, p = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, e = 0.05 + Math.random() * 1.2; p[i * 3] = Math.cos(a) * Math.cos(e) * 2500; p[i * 3 + 1] = Math.sin(e) * 2500; p[i * 3 + 2] = Math.sin(a) * Math.cos(e) * 2500; }
+    const gm = track(new THREE.BufferGeometry()); gm.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    sky.add(new THREE.Points(gm, track(new THREE.PointsMaterial({ color: 0xcfdcff, size: 2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.8 })))); }
+  if (o.moonSrc) { const mc = document.createElement('canvas'); mc.width = mc.height = 256; const mt = track(new THREE.CanvasTexture(mc)); mt.colorSpace = THREE.SRGBColorSpace;
+    const mi = new Image(); mi.onload = () => { const g = mc.getContext('2d'); g.save(); g.beginPath(); g.arc(128, 128, 96, 0, Math.PI * 2); g.clip(); g.drawImage(mi, 0, 0, 256, 256); g.restore();
+      const gl = g.createRadialGradient(128, 128, 90, 128, 128, 128); gl.addColorStop(0, 'rgba(170,205,255,.35)'); gl.addColorStop(1, 'rgba(170,205,255,0)'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = gl; g.fillRect(0, 0, 256, 256); mt.needsUpdate = true; }; mi.src = o.moonSrc;
+    const m = track(new THREE.SpriteMaterial({ map: mt, transparent: true, fog: false, depthWrite: false }));
+    const s = new THREE.Sprite(m); s.scale.set(260, 260, 1); s.position.set(900, 620, -2400); sky.add(s); }
+
+  // City lights far below, recycled as we fly over them.
+  const LN = mobile ? 2200 : 4200, lp = new Float32Array(LN * 3), lc = new Float32Array(LN * 3);
+  const warm = [[1, 0.78, 0.45], [1, 0.62, 0.3], [0.85, 0.9, 1], [1, 0.9, 0.7]];
+  for (let i = 0; i < LN; i++) { lp[i * 3] = (Math.random() - 0.5) * 3600; lp[i * 3 + 1] = -190 - Math.random() * 6; lp[i * 3 + 2] = 200 - Math.random() * 3600; const k = warm[i % 4]; lc.set(k, i * 3); }
+  const lgeo = track(new THREE.BufferGeometry()); lgeo.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lgeo.setAttribute('color', new THREE.BufferAttribute(lc, 3));
+  const lights = new THREE.Points(lgeo, track(new THREE.PointsMaterial({ size: 3.2, vertexColors: true, map: track(glowTexture('255,255,255')), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+  scene.add(lights);
+  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(9000, 9000)), track(new THREE.MeshBasicMaterial({ color: 0x050a12 })));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -200; scene.add(ground);
+
+  // The timeline, spread out in 3D off to the right.
+  const tracks = o.tracks || [];
+  // Far ahead, standing on its side like the clips: its face turned sideways, running away from us.
+  const FAR = -2500, TLX = mobile ? 300 : 430;
+  const TLO = new THREE.Group(); TLO.position.set(TLX, -40, FAR); TLO.rotation.y = 0.2; scene.add(TLO);
+  const TL = new THREE.Group(); TL.rotation.z = Math.PI / 2; TLO.add(TL);
+  const SEC = 3.4, rowW = 40, rows = Math.max(1, tracks.length), baseW = rows * rowW + 16, LEN = 312 * SEC;
+  { const base = new THREE.Mesh(track(new THREE.BoxGeometry(baseW, 3, LEN)), track(new THREE.MeshStandardMaterial({ color: 0x0b1626, roughness: 0.8 })));
+    base.position.set(0, -2, -LEN / 2); TL.add(base);
+    const edge = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 1.2, LEN)), track(new THREE.MeshBasicMaterial({ color: 0xff6b2c })));
+    edge.position.set(-baseW / 2, 0, -LEN / 2); TL.add(edge);
+    tracks.forEach((tr, ti) => {
+      const x = -baseW / 2 + 8 + rowW * ti + rowW / 2;
+      const lane = new THREE.Mesh(track(new THREE.BoxGeometry(rowW - 4, 0.6, LEN)), track(new THREE.MeshBasicMaterial({ color: new THREE.Color(tr.bg).multiplyScalar(0.35) })));
+      lane.position.set(x, 0, -LEN / 2); TL.add(lane);
+      (tr.clips || []).filter((c) => c.kind !== 'next').forEach((c) => {
+        const len = Math.max(8, c.len * SEC - 6);
+        const blk = new THREE.Mesh(track(new THREE.BoxGeometry(rowW - 6, 5, len)), track(new THREE.MeshStandardMaterial({ color: tr.bg, emissive: new THREE.Color(tr.color), emissiveIntensity: 0.35, roughness: 0.5 })));
+        blk.position.set(x, 3, -(c.start * SEC) - len / 2); TL.add(blk);
+        const lab = new THREE.Mesh(track(new THREE.PlaneGeometry(rowW - 8, (rowW - 8) / 4)), track(new THREE.MeshBasicMaterial({ map: track(textTexture(c.name.toUpperCase(), '#F4F1EA', '700 26px Inter, sans-serif', 512, 128)), transparent: true, depthWrite: false })));
+        lab.rotation.x = -Math.PI / 2; lab.rotation.z = Math.PI / 2; lab.position.set(x, 5.8, -(c.start * SEC) - Math.min(len, 60) / 2); TL.add(lab);
+      });
+    });
+    for (let s = 0; s <= 300; s += 30) {
+      const t = new THREE.Mesh(track(new THREE.PlaneGeometry(40, 10)), track(new THREE.MeshBasicMaterial({ map: track(textTexture((s / 60 | 0).toString().padStart(2, '0') + ':' + (s % 60).toString().padStart(2, '0'), '#9FB3C8', '500 40px "JetBrains Mono", monospace', 256, 64)), transparent: true, depthWrite: false })));
+      t.position.set(-baseW / 2 - 24, 1, -s * SEC); t.rotation.x = -Math.PI / 2; TL.add(t);
+    } }
+
+  // The control tower, waiting in the distance.
+  const tower = new THREE.Group(); tower.position.set(0, -160, -LEN - 90); TLO.add(tower);
+  if (o.towerSrc) { const tm = track(new THREE.SpriteMaterial({ map: track(loader.load(o.towerSrc, (t) => { t.colorSpace = THREE.SRGBColorSpace; })), fog: true }));
+    const ts = new THREE.Sprite(tm); ts.center.set(0.5, 0); ts.scale.set(150, 425, 1); tower.add(ts); }
+  const beacon = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: track(glowTexture('255,90,60')), blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
+  beacon.position.set(0, 435, 0); beacon.scale.set(50, 50, 1); tower.add(beacon);
+
+  // The clips to catch, flying at the pilot.
+  const cards = (o.clips || []).map((c, i) => {
+    const tex = track(cardTexture(c.label, c.name, c.color, c.bg));
+    const side = track(new THREE.MeshStandardMaterial({ color: new THREE.Color(c.bg), emissive: new THREE.Color(c.color), emissiveIntensity: 0.45, roughness: 0.4 }));
+    const face = track(new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+    const m = new THREE.Mesh(track(new THREE.BoxGeometry(50, 11.5, 3.2)), [side, side, side, side, face, face]);
+    const halo = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: track(glowTexture(new THREE.Color(c.color).toArray().map((v) => Math.round(v * 255)).join(','))), blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.35 })));
+    halo.scale.set(70, 30, 1); m.add(halo);
+    const z = -(300 + i * GAP);
+    m.position.set((Math.random() - 0.5) * RANGE_X * 1.7, -6 + Math.random() * (RANGE_Y + 4), z);
+    m.rotation.y = -1.22 + (Math.random() - 0.5) * 0.12;
+    scene.add(m);
+    return { key: c.key, m, mats: [side, face, halo.material], done: false, t: 0, bob: Math.random() * 6 };
+  });
+  const endZ = cards.length ? -(300 + (cards.length - 1) * GAP) - 120 : -900;
+
+  // Cockpit overlay: instrument panel, nose, spinning propeller.
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:absolute;left:50%;bottom:0;pointer-events:none;transform-origin:50% 100%;will-change:transform';
+  const ow = () => { const w = W(), h = H(); const byW = w * (mobile ? 1.75 : 1.06); const minH = h * (mobile ? 0.42 : 0.5); return Math.max(byW, minH * 1402 / 789); };
+  const place = () => { const w = ow(); ov.style.width = w + 'px'; ov.style.height = (w * 789 / 1402) + 'px'; ov.style.marginLeft = (-w / 2) + 'px'; ov.style.marginBottom = '0px'; };
+  const img = document.createElement('img'); img.src = o.cockpitSrc; img.alt = ''; img.draggable = false;
+  img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+  const prop = document.createElement('div');
+  prop.style.cssText = 'position:absolute;left:49.9%;top:50.3%;width:40%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;' +
+    'background:radial-gradient(circle, transparent 0 9%, rgba(90,60,35,.03) 10%, rgba(90,60,35,.045) 70%, rgba(235,215,175,.08) 93%, transparent 97%);';
+  const blades = document.createElement('div');
+  blades.style.cssText = 'position:absolute;inset:0;border-radius:50%;animation:povSpin .18s linear infinite;' +
+    'background:conic-gradient(from 0deg, rgba(80,52,30,0) 0deg, rgba(80,52,30,.16) 30deg, rgba(80,52,30,0) 70deg, rgba(80,52,30,0) 180deg, rgba(80,52,30,.16) 210deg, rgba(80,52,30,0) 250deg, rgba(70,45,25,0) 360deg);' +
+    '-webkit-mask:radial-gradient(circle, transparent 0 9%, #000 11% 95%, transparent 97%);mask:radial-gradient(circle, transparent 0 9%, #000 11% 95%, transparent 97%)';
+  prop.appendChild(blades);
+  const st = document.createElement('style'); st.textContent = '@keyframes povSpin{to{transform:rotate(360deg)}}';
+  ov.appendChild(img); ov.appendChild(prop); host.appendChild(st); host.appendChild(ov); place();
+
+  // Steering: arrows/WASD on the keyboard, dragging with mouse or finger.
+  const keys = {};
+  const kd = (e) => { const k = e.key; if (/^(Arrow(Up|Down|Left|Right)|[wasdWASD])$/.test(k)) { keys[k.toLowerCase()] = true; e.preventDefault(); } };
+  const ku = (e) => { keys[e.key.toLowerCase()] = false; };
+  window.addEventListener('keydown', kd, { passive: false }); window.addEventListener('keyup', ku);
+  let drag = null; let tx = 0, ty = 0;
+  const pd = (e) => { drag = { x: e.clientX, y: e.clientY, tx, ty }; host.style.cursor = 'grabbing'; try { host.setPointerCapture(e.pointerId); } catch (err) {} };
+  const pm = (e) => { if (!drag) return; const r = host.getBoundingClientRect(); const sx = (RANGE_X * 2.4) / r.width, sy = (RANGE_Y * 2.4) / r.height;
+    tx = Math.max(-RANGE_X, Math.min(RANGE_X, drag.tx + (e.clientX - drag.x) * sx)); ty = Math.max(-RANGE_Y, Math.min(RANGE_Y, drag.ty - (e.clientY - drag.y) * sy)); };
+  const pu = () => { drag = null; host.style.cursor = 'grab'; };
+  host.addEventListener('pointerdown', pd); host.addEventListener('pointermove', pm); host.addEventListener('pointerup', pu); host.addEventListener('pointercancel', pu);
+  const onResize = () => { renderer.setSize(W(), H(), false); camera.aspect = W() / H(); camera.updateProjectionMatrix(); place(); };
+  const ro = new ResizeObserver(onResize); ro.observe(host);
+
+  let stopped = false, raf = 0, last = performance.now(), cx = 0, cy = 0, vx = 0, ended = false, t0 = last;
+  const step = (now) => {
+    if (stopped) return;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
+    const ky = (keys.arrowup || keys.w ? 1 : 0) - (keys.arrowdown || keys.s ? 1 : 0);
+    if (kx || ky) { tx = Math.max(-RANGE_X, Math.min(RANGE_X, tx + kx * 110 * dt)); ty = Math.max(-RANGE_Y, Math.min(RANGE_Y, ty + ky * 70 * dt)); }
+    const nx = cx + (tx - cx) * Math.min(1, dt * 4), ny = cy + (ty - cy) * Math.min(1, dt * 4);
+    vx = (nx - cx) / Math.max(dt, 1e-3); cx = nx; cy = ny;
+    rig.position.x = cx; rig.position.y = cy; rig.position.z -= SPEED * dt;
+    const roll = Math.max(-0.35, Math.min(0.35, -vx * 0.006));
+    camera.rotation.z += (roll - camera.rotation.z) * Math.min(1, dt * 6);
+    camera.rotation.x = (ty - cy) * 0.004;
+    const shake = Math.sin(now * 0.05) * 0.6 + Math.sin(now * 0.031) * 0.4;
+    ov.style.transform = 'rotate(' + (camera.rotation.z * 57.3 * 0.55).toFixed(2) + 'deg) translateY(' + (shake + (cy - ty) * 0.6).toFixed(1) + 'px)';
+    const rz = rig.position.z;
+    // recycle city lights
+    const pa = lgeo.attributes.position.array; let moved = false;
+    for (let i = 0; i < LN; i++) { if (pa[i * 3 + 2] > rz + 200) { pa[i * 3 + 2] -= 3600; moved = true; } }
+    if (moved) lgeo.attributes.position.needsUpdate = true;
+    beacon.material.opacity = 0.5 + 0.5 * Math.sin(now * 0.006);
+    // clips
+    cards.forEach((c) => {
+      const m = c.m;
+      if (c.done) { c.t += dt; m.position.lerp(new THREE.Vector3(cx, cy - 30, rz - 40), Math.min(1, dt * 7)); m.scale.multiplyScalar(1 - dt * 2.5); const op = Math.max(0, 1 - c.t * 2.4); c.mats.forEach((mt) => { mt.transparent = true; mt.opacity = op; }); return; }
+      m.position.y += Math.sin(now * 0.002 + c.bob) * 0.03;
+      const dz = m.position.z - rz;
+      if (dz > -8 && dz < 10) {
+        if (Math.abs(m.position.x - cx) < CATCH_X && Math.abs(m.position.y - cy) < CATCH_Y) { c.done = true; if (o.onCatch) o.onCatch(c.key); }
+      }
+      if (dz > 40) m.visible = false;
+    });
+    renderer.render(scene, camera);
+    if (!ended && (rz < endZ || now - t0 > (o.maxMs || 16000))) { ended = true; if (o.onEnd) o.onEnd(); }
+    if (!stopped) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+
+  return {
+    stop() {
+      if (stopped) return; stopped = true;
+      cancelAnimationFrame(raf); ro.disconnect();
+      window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
+      host.removeEventListener('pointerdown', pd); host.removeEventListener('pointermove', pm); host.removeEventListener('pointerup', pu); host.removeEventListener('pointercancel', pu);
+      disposables.forEach((d) => { try { d.dispose(); } catch (err) {} });
+      renderer.dispose(); try { renderer.forceContextLoss(); } catch (err) {}
+      host.innerHTML = ''; host.style.pointerEvents = 'none'; host.style.cursor = '';
+    },
+  };
+}

@@ -156,10 +156,11 @@ if (ph === 'cruise') {
 const el = tnow - (this.cruiseT || tnow);
 const fast = base * Math.min(1.8, 1 + 0.1 * caught);
 const rel = (st.w || 0) - (this.w0 || 0);
+if (!this.povDone && !st.shot && !this.approaching && el > 6000) { this.povDone = true; this.czDone = true; setTimeout(() => this.povStart(), 0); }
 const lastD = this.airSet().reduce((m, a) => Math.max(m, a.d), 0);
-target = rel < lastD + 1450 ? fast : base * 0.6;
+target = rel < lastD + 1450 + this.extX() ? fast : base * 0.6;
 if (!this.czDone && rel > lastD * 0.5) { this.czDone = true; setTimeout(() => this.crossZoom(), 0); }
-if (rel > lastD + 1450 || el > 50000) setTimeout(() => this.towerShot(), 0);
+if (rel > lastD + 1450 + this.extX() || el > 50000) setTimeout(() => this.towerShot(), 0);
 }
 if (ph === 'approach') { target = base * 0.6; }
 const v = (st.v || 0) + (target - (st.v || 0)) * Math.min(1, dt / (target < (st.v || 0) ? 1400 : 350));
@@ -171,8 +172,8 @@ const W = 300; const H = W * 180 / 340; const px = 160 + st.sx, py = 280 + st.sy
 const w0 = this.w0 || 0;
 this.airSet().forEach((a) => {
 if (got[a.key]) return;
-const x = 1500 - (w - w0 - a.d);
-if (x > -200 && x < 1500 && x < px + W * 0.95 && x + 170 > px + W * 0.15 && a.y < py + H * 0.85 && a.y + 40 > py + H * 0.15) { got[a.key] = now; changed = true; newly.push(a); }
+const E0 = 1500 + this.extX(); const x = E0 - (w - w0 - a.d);
+if (x > -200 && x < E0 && x < px + W * 0.95 && x + 170 > px + W * 0.15 && a.y < py + H * 0.85 && a.y + 40 > py + H * 0.15) { got[a.key] = now; changed = true; newly.push(a); }
 });
 }
 const upd = { now: now, v: v, w: w };
@@ -216,7 +217,7 @@ this.later(() => { this.shotT2 = Date.now(); this.setState({ shot: 2, w3: 0, wb:
 this.later(() => this.playGreet(), 1200);
 this.later(() => { this.setState({ shot: 0 }); this.sfx('cut'); this.startApproach(); this.later(() => this.bc('land', true), 500); }, 3300); }
 towerShot() {
-if (this.shotDone || this.approaching) return;
+if (this.shotDone || this.approaching || this.state.shot === 4 || this.state.cz) return;
 this.shotDone = true; this.shotT = Date.now(); this.locked3 = false; this.bA = null; this.onT = 0;
 this.w3s = { sx: this.state.sx || 0, sy: this.state.sy || 0 };
 this.setState({ shot: 3, w3: 0, wb: 0, bA: null }); this.sfx('whoosh', 1); this.later(() => this.setState({ w3: 1 }), 60);
@@ -239,12 +240,12 @@ const reset = { steered: false, pitch: 0, step: 0, sx: 0, sy: 0, view: 0, ti: 2,
 let t0 = 0;
 if (fromAir) { this.setState(Object.assign({ phase: 'cruise' }, reset)); this.cruiseT = Date.now(); this.w0 = 0; this.loop(); }
 else { this.setState(Object.assign({ phase: 'intro', cd: null }, reset)); this.cruiseT = Date.now(); this.loop();
-this.launch = () => { this.launch = null; if (this.state.phase !== 'intro') return; this.track('play'); this.setState({ needStart: false }); this.later(() => this.bc('pre', true), 300); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 1500); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 2100); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 2700);
+this.launch = () => { this.launch = null; if (this.state.phase !== 'intro') return; this.track('play'); import('../pov/pov.js').catch(() => {}); this.setState({ needStart: false }); this.later(() => this.bc('pre', true), 300); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 1500); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 2100); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 2700);
 this.later(() => { this.keys = {}; this.svx = 0; this.svy = 0; this.setState({ phase: 'cruise', cd: 'GO', sx: 0, sy: 0, pitch: 0, steered: false, face: 1 }); this.cruiseT = Date.now(); this.w0 = this.state.w || 0; this.bc('go', true); this.sfx('go'); }, 3300);
 this.later(() => this.setState({ cd: null }), 3900); };
 if (this.ac) this.launch(); else this.setState({ needStart: true }); t0 = 8200; }
 this.approaching = false;
-this.czDone = false; this.shotDone = false; this.missT = {}; this.bcN = {}; this.bcLast = 0; this.setState({ cz: 0, bc: null, twOpen: false, pan: 0, shot: 0 });
+this.czDone = false; this.shotDone = false; this.povDone = false; this.povStop(); this.missT = {}; this.bcN = {}; this.bcLast = 0; this.setState({ cz: 0, bc: null, twOpen: false, pan: 0, shot: 0 });
 }
 sndInit() {
 if (this.launch && this.state.phase === 'intro') setTimeout(() => { if (this.launch) this.launch(); }, 0);
@@ -617,13 +618,32 @@ this.setState({ twk: (this.state.twk || 0) + 1 });
 if (!busy || !this.state.twOpen) { clearInterval(this.twIv); this.twIv = null; }
 }, 50);
 }
+povStart() {
+if (this.pov || !this.povHost || this.state.phase !== 'cruise' || this.state.shot) return;
+const st = this.state; const D = this.data(); const got = st.got || {};
+const w = st.w || 0, w0 = this.w0 || 0;
+const list = this.airSet().filter((a) => !got[a.key] && (1500 + this.extX() - (w - w0 - a.d)) > 560).sort((a, b) => a.d - b.d).slice(0, 8);
+if (!list.length) return;
+this.povList = list;
+const lbl = ['BUILD', 'DESIGN', 'VIDEO'];
+const clips = list.map((a) => { const tr = D[a.ti]; const c = tr.clips[a.ci]; return { key: a.key, label: lbl[a.ti], name: c.name, color: tr.color, bg: tr.bg }; });
+this.setState({ shot: 4 }); this.sfx('cut');
+import('../pov/pov.js').then((M) => {
+if (this.state.shot !== 4 || !this.povHost || this.pov) return;
+this.pov = M.startPov({ host: this.povHost, mobile: false, clips: clips, tracks: D, cockpitSrc: '/media/pov/cockpit.webp', towerSrc: '/assets/0aee11802c10.webp', moonSrc: '/assets/3e8e475db63c.jpg', onCatch: (k) => this.povCatch(k), onEnd: () => this.povEnd() });
+}).catch(() => this.povEnd());
+}
+povCatch(k) { const st = this.state; const got = Object.assign({}, st.got || {}); if (got[k]) return; const first = Object.keys(got).length === 0; got[k] = st.now || 1; this.setState({ got: got }); this.sfx('catch'); const a = this.airSet().find((x) => x.key === k); this.bc(first ? 'first' : ['build', 'design', 'video'][a ? a.ti : 0], first); }
+extX() { const W = window.innerWidth || 1440, H = window.innerHeight || 900; const sc = Math.min(W / 1440, H / 900); return Math.max(0, Math.round((W / sc - 1440) / 2)); }
+povStop() { if (this.pov) { try { this.pov.stop(); } catch (err) {} this.pov = null; } }
+povEnd() { this.povStop(); if (this.state.shot !== 4) return; const list = this.povList || []; const maxD = list.reduce((m, a) => Math.max(m, a.d), 0); const w0 = this.w0 || 0; const w = Math.max(this.state.w || 0, w0 + maxD + 1720 + this.extX()); this.setState({ shot: 0, w: w }); this.sfx('cut'); this.crossZoom(); }
 crossZoom() {
 this.bc('zoom', true); this.sfx('whoosh', 0);
 this.czT = Date.now(); this.camT0 = null; this.setState({ cz: 1 });
 this.later(() => { this.czT = Date.now(); this.setState({ cz: 2 }); }, 3700);
 this.later(() => { this.setState({ cz: 0 }); this.sfx('whoosh', 1); }, 4950);
 }
-skip() { this.track('skip'); this.clearT(); this.setState({ bc: null, pan: 0, shot: 0 }); this.keys = {}; this.svx = 0; this.svy = 0; this.approaching = true; this.setState({ cd: null }); this.setState({ phase: 'timeline', mode: 'key', view: 0, ti: 2, x: 4, touched: false }); }
+skip() { this.track('skip'); this.clearT(); this.povStop(); this.setState({ bc: null, pan: 0, shot: 0 }); this.keys = {}; this.svx = 0; this.svy = 0; this.approaching = true; this.setState({ cd: null }); this.setState({ phase: 'timeline', mode: 'key', view: 0, ti: 2, x: 4, touched: false }); }
 steer(dx, dy) {
 const s = this.state;
 this.setState({ steered: true, sx: Math.max(-560, Math.min(900, s.sx + dx)), sy: Math.max(-200, Math.min(300, s.sy + dy)), face: dx < 0 ? -1 : (dx > 0 ? 1 : s.face) });
@@ -811,7 +831,7 @@ else if (st.mode === 'mouse') { px = st.mx - W / 2; py = st.my - H * 0.75; ptr =
 else { const k = keyPos(g, W, H); px = k.x; py = k.y; ptr = 'left .25s ease-out, top .25s ease-out, width .9s ease, height .9s ease'; }
 const air = ph === 'intro' || ph === 'cruise';
 let pTop = g.top, pLeft = 60, pOp = 1, pTrans = 'top .9s cubic-bezier(.65,0,.35,1), height .9s cubic-bezier(.65,0,.35,1), left .6s ease, opacity .5s ease';
-if (air) { pTop = gt.top; pLeft = 1560; pTrans = 'none'; }
+if (air) { pTop = gt.top; pLeft = 1560 + this.extX(); pTrans = 'none'; }
 if (ph === 'approach') { pTop = gt.top; pLeft = 60; pTrans = 'left 4s cubic-bezier(.25,.6,.3,1)'; }
 const gotMap = st.got || {};
 const airKeys = {}; const caughtCk = {};
@@ -827,14 +847,14 @@ if (age > 1000) return { left: -400, top: 0, bg: tr.bg, color: tr.color, track: 
 const cx = 517 + a.ti * 138 + 65, cy = 105;
 return { left: cx - 85, top: cy - 20, bg: tr.color, color: tr.color, track: trackLabel[a.ti], name: c.name, op: 0, scale: 0.35, trans: 'left .7s cubic-bezier(.5,0,.3,1), top .7s cubic-bezier(.5,0,.3,1), transform .7s cubic-bezier(.5,0,.3,1), opacity .15s ease .7s' };
 }
-const x = 1500 - ((st.w || 0) - (this.w0 || 0) - a.d);
+const E0 = 1500 + this.extX(); const x = E0 - ((st.w || 0) - (this.w0 || 0) - a.d);
 if (!this.missT) this.missT = {};
-if (!this.missT[a.key] && x + 170 < (ph === 'cruise' ? px + W * 0.15 : 420)) { this.missT[a.key] = t || 1; if (ph === 'cruise') setTimeout(() => { this.sfx('miss'); this.bc('miss'); }, 0); }
+if (!this.missT[a.key] && x + 170 < (ph === 'cruise' ? px + W * 0.15 : 420)) { this.missT[a.key] = t || 1; if (ph === 'cruise' && st.shot !== 4) setTimeout(() => { this.sfx('miss'); this.bc('miss'); }, 0); }
 if (this.missT[a.key]) {
 if (t - this.missT[a.key] > 800 || x < -220) return { left: -400, top: 0, bg: tr.bg, color: tr.color, track: '', name: '', op: 0, scale: 1, trans: 'none' };
 return { left: Math.round(x), top: a.y + 22, bg: tr.bg, color: tr.color, track: trackLabel[a.ti], name: c.name, op: 0, scale: 0.82, trans: 'top .7s ease-in, transform .7s ease-in, opacity .7s ease-in' };
 }
-if (x < -220 || x > 1500) return { left: -400, top: 0, bg: tr.bg, color: tr.color, track: '', name: '', op: 0, scale: 1, trans: 'none' };
+if (x < -220 - this.extX() || x > E0) return { left: -400, top: 0, bg: tr.bg, color: tr.color, track: '', name: '', op: 0, scale: 1, trans: 'none' };
 return { left: Math.round(x), top: a.y, bg: tr.bg, color: tr.color, track: trackLabel[a.ti], name: c.name, op: 1, scale: 1, trans: 'none' };
 }) : [];
 const counters = [0, 1, 2].map((ti) => { const items = this.airSet().filter((a) => a.ti === ti); const t = st.now || 0; const flash = items.some((a) => gotMap[a.key] && t - gotMap[a.key] > 650 && t - gotMap[a.key] < 1100); return { label: trackLabel[ti], color: tracks[ti].color, total: items.length, got: items.filter((a) => gotMap[a.key] && t - gotMap[a.key] > 700).length, bg: flash ? tracks[ti].color + '55' : 'rgba(0,0,0,0.6)', scale: flash ? 1.15 : 1 }; });
@@ -965,8 +985,8 @@ isAbout: !!(o && o.kind === 'about'), bodyCol: (o && o.kind === 'about') ? '#FFF
 send: () => this.nxSend('idea', 'nx-email', (o && o.ti != null && this.data()[o.ti]) ? this.data()[o.ti].id : ''), nxBtn: st.nxBusy ? 'SENDING…' : 'SEND TO OMRIE →', nxBtnOp: st.nxBusy ? 0.6 : 1, nxMsg: st.nxMsg || '',
 pageColor: o ? tracks[o.ti].color : '#FF6B2C',
 ...this.pageVals(o, tracks),
-planeClass: ph === 'intro' ? 'fly' : '', pinOn: !!st.pin, pinLk: !!st.pinLk, pinPE: st.pinLk ? 'auto' : 'none', pinSnd: st.pinLk ? '🔊' : '🔇', pinL: st.pinL || 0, pinT: 68, pinW: 168, pinVH: 298, pinName: st.pin ? st.pin.name : '', pinSrc: st.pin ? st.pin.video : '', pinPoster: st.pin ? (st.pin.poster || st.pin.image) : '', pinStop: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, pinX: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.pinClose(); }, setPinVid: this._pinRef || (this._pinRef = (el) => this.pinRef(el)), tnOp: ph === 'intro' ? 0 : 1, tnDelay: ph === 'intro' ? '0s' : '1.15s', twlOp: ph === 'intro' ? 1 : 0, twlDelay: ph === 'intro' ? '0s' : '.8s', welcomeLine: this.welcomeLine(), ctStop: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, ctBtn: st.ctBusy ? 'SENDING…' : 'SEND MESSAGE ▸', ctBtnOp: st.ctBusy ? 0.6 : 1, ctMsg: st.ctMsg || '', ctMsgCol: st.ctOk ? '#7BD88F' : '#FF8A6B', ctSend: () => this.ctSend(), ctCopyLbl: st.ctCopied ? 'COPIED ✓' : 'COPY', ctCopy: () => { try { navigator.clipboard.writeText('Omrielevy@gmail.com').then(() => { this.setState({ ctCopied: true }); setTimeout(() => this.setState({ ctCopied: false }), 1600); }).catch(() => {}); } catch (err) {} }, ctIg: (CONTENT.site && CONTENT.site.instagram) || '#', ctLi: (CONTENT.site && CONTENT.site.linkedin) || '#', adminBtnOn: !!st.isAdmin && ph === 'timeline', adminLbl: st.saveSt === 'saving' ? 'SAVING…' : (st.saveSt === 'done' ? 'SAVED ✓ LIVE IN ~1 MIN' : (st.saveSt === 'error' ? 'NOT SAVED: ' + (st.saveMsg || '') : 'SAVE AS DEFAULT')), adminCol: st.saveSt === 'error' ? '#FF6B6B' : (st.saveSt === 'done' ? '#7FD88F' : '#FF6B2C'), saveDef: () => this.saveDefault(),  fgClip: (ph === 'cruise' && st.shot === 2) ? 'inset(0 -1500px)' : (ph === 'intro' ? 'inset(0 0 0 -1500px)' : 'inset(0)'), fgMask: (ph === 'intro' || (ph === 'cruise' && st.shot === 2)) ? 'none' : 'linear-gradient(to right, transparent 0, #000 70px, #000 1370px, transparent 1440px)',
-planeTrans: ptr, planeOp: st.shot === 3 && ph === 'cruise' ? 0 : 1,
+planeClass: ph === 'intro' ? 'fly' : '', pinOn: !!st.pin, pinLk: !!st.pinLk, pinPE: st.pinLk ? 'auto' : 'none', pinSnd: st.pinLk ? '🔊' : '🔇', pinL: st.pinL || 0, pinT: 68, pinW: 168, pinVH: 298, pinName: st.pin ? st.pin.name : '', pinSrc: st.pin ? st.pin.video : '', pinPoster: st.pin ? (st.pin.poster || st.pin.image) : '', pinStop: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, pinX: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.pinClose(); }, setPinVid: this._pinRef || (this._pinRef = (el) => this.pinRef(el)), setPovHost: this._povRef || (this._povRef = (el) => { this.povHost = el; }), tnOp: ph === 'intro' ? 0 : 1, tnDelay: ph === 'intro' ? '0s' : '1.15s', twlOp: ph === 'intro' ? 1 : 0, twlDelay: ph === 'intro' ? '0s' : '.8s', welcomeLine: this.welcomeLine(), ctStop: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, ctBtn: st.ctBusy ? 'SENDING…' : 'SEND MESSAGE ▸', ctBtnOp: st.ctBusy ? 0.6 : 1, ctMsg: st.ctMsg || '', ctMsgCol: st.ctOk ? '#7BD88F' : '#FF8A6B', ctSend: () => this.ctSend(), ctCopyLbl: st.ctCopied ? 'COPIED ✓' : 'COPY', ctCopy: () => { try { navigator.clipboard.writeText('Omrielevy@gmail.com').then(() => { this.setState({ ctCopied: true }); setTimeout(() => this.setState({ ctCopied: false }), 1600); }).catch(() => {}); } catch (err) {} }, ctIg: (CONTENT.site && CONTENT.site.instagram) || '#', ctLi: (CONTENT.site && CONTENT.site.linkedin) || '#', adminBtnOn: !!st.isAdmin && ph === 'timeline', adminLbl: st.saveSt === 'saving' ? 'SAVING…' : (st.saveSt === 'done' ? 'SAVED ✓ LIVE IN ~1 MIN' : (st.saveSt === 'error' ? 'NOT SAVED: ' + (st.saveMsg || '') : 'SAVE AS DEFAULT')), adminCol: st.saveSt === 'error' ? '#FF6B6B' : (st.saveSt === 'done' ? '#7FD88F' : '#FF6B2C'), saveDef: () => this.saveDefault(),  fgClip: (ph === 'cruise' && st.shot === 2) ? 'inset(0 -1500px)' : (ph === 'intro' ? 'inset(0 0 0 -1500px)' : 'inset(0 -' + this.extX() + 'px)'), fgMask: (ph === 'intro' || (ph === 'cruise' && st.shot === 2) || this.extX() > 0) ? 'none' : 'linear-gradient(to right, transparent 0, #000 70px, #000 ' + (1370 + 2 * this.extX()) + 'px, transparent ' + (1440 + 2 * this.extX()) + 'px)', fgMS: (1440 + 2 * this.extX()) + 'px 100%', extPx: this.extX(), fgMP: (-this.extX()) + 'px 0',
+planeTrans: ptr, planeOp: (st.shot === 3 || st.shot === 4) && ph === 'cruise' ? 0 : 1,
 px: Math.round(px), py: Math.round(py), pw: W, ph: H,
 ...this.camVals(ph, st, px, py, W, H),
 ...this.scrubVals(ph, st, g, tracks, cur),
