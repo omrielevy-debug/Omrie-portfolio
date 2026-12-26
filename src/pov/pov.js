@@ -61,8 +61,8 @@ export function startPov(o) {
 
   const scene = new THREE.Scene();
   scene.background = skyTexture();
-  scene.fog = new THREE.Fog(0x0b1a2f, 700, 6400);
-  const camera = new THREE.PerspectiveCamera(mobile ? 72 : 60, W() / H(), 1, 9000);
+  scene.fog = new THREE.Fog(0x0b1a2f, 1800, 12500);
+  const camera = new THREE.PerspectiveCamera(mobile ? 72 : 60, W() / H(), 1, 16000);
   const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
   scene.add(new THREE.AmbientLight(0xbfd2ff, 1.1));
   const key = new THREE.DirectionalLight(0xffe2c0, 1.4); key.position.set(-1, 2, 1); scene.add(key);
@@ -86,20 +86,20 @@ export function startPov(o) {
   // City lights far below, recycled as we fly over them.
   const LN = mobile ? 2200 : 4200, lp = new Float32Array(LN * 3), lc = new Float32Array(LN * 3);
   const warm = [[1, 0.78, 0.45], [1, 0.62, 0.3], [0.85, 0.9, 1], [1, 0.9, 0.7]];
-  for (let i = 0; i < LN; i++) { lp[i * 3] = (Math.random() - 0.5) * 3600; lp[i * 3 + 1] = -190 - Math.random() * 6; lp[i * 3 + 2] = 200 - Math.random() * 3600; const k = warm[i % 4]; lc.set(k, i * 3); }
+  for (let i = 0; i < LN; i++) { lp[i * 3] = (Math.random() - 0.5) * 3600; lp[i * 3 + 1] = -190 - Math.random() * 6; lp[i * 3 + 2] = -250 - Math.random() * 3600; const k = warm[i % 4]; lc.set(k, i * 3); }
   const lgeo = track(new THREE.BufferGeometry()); lgeo.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lgeo.setAttribute('color', new THREE.BufferAttribute(lc, 3));
   const lights = new THREE.Points(lgeo, track(new THREE.PointsMaterial({ size: 3.2, vertexColors: true, map: track(glowTexture('255,255,255')), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
   scene.add(lights);
-  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(9000, 9000)), track(new THREE.MeshBasicMaterial({ color: 0x050a12 })));
+  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(40000, 40000)), track(new THREE.MeshBasicMaterial({ color: 0x050a12 })));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -200; scene.add(ground);
 
   // The timeline, spread out in 3D off to the right.
   const tracks = o.tracks || [];
   // Far ahead, standing on its side like the clips: its face turned sideways, running away from us.
-  const FAR = -2500, TLX = mobile ? 300 : 430;
+  const FAR = -7600, TLX = mobile ? 650 : 2800;
   const TLO = new THREE.Group(); TLO.position.set(TLX, -40, FAR); TLO.rotation.y = 0.2; scene.add(TLO);
   const TL = new THREE.Group(); TL.rotation.z = Math.PI / 2; TLO.add(TL);
-  const SEC = 3.4, rowW = 40, rows = Math.max(1, tracks.length), baseW = rows * rowW + 16, LEN = 312 * SEC;
+  const SEC = 6.8, rowW = 80, rows = Math.max(1, tracks.length), baseW = rows * rowW + 16, LEN = 312 * SEC;
   { const base = new THREE.Mesh(track(new THREE.BoxGeometry(baseW, 3, LEN)), track(new THREE.MeshStandardMaterial({ color: 0x0b1626, roughness: 0.8 })));
     base.position.set(0, -2, -LEN / 2); TL.add(base);
     const edge = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 1.2, LEN)), track(new THREE.MeshBasicMaterial({ color: 0xff6b2c })));
@@ -122,11 +122,11 @@ export function startPov(o) {
     } }
 
   // The control tower, waiting in the distance.
-  const tower = new THREE.Group(); tower.position.set(0, -160, -LEN - 90); TLO.add(tower);
+  const tower = new THREE.Group(); tower.position.set(0, -160, -LEN - 180); TLO.add(tower);
   if (o.towerSrc) { const tm = track(new THREE.SpriteMaterial({ map: track(loader.load(o.towerSrc, (t) => { t.colorSpace = THREE.SRGBColorSpace; })), fog: true }));
-    const ts = new THREE.Sprite(tm); ts.center.set(0.5, 0); ts.scale.set(150, 425, 1); tower.add(ts); }
+    const ts = new THREE.Sprite(tm); ts.center.set(0.5, 0); ts.scale.set(300, 850, 1); tower.add(ts); }
   const beacon = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: track(glowTexture('255,90,60')), blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
-  beacon.position.set(0, 435, 0); beacon.scale.set(50, 50, 1); tower.add(beacon);
+  beacon.position.set(0, 870, 0); beacon.scale.set(110, 110, 1); tower.add(beacon);
 
   // The clips to catch, flying at the pilot.
   const cards = (o.clips || []).map((c, i) => {
@@ -194,7 +194,7 @@ export function startPov(o) {
     const rz = rig.position.z;
     // recycle city lights
     const pa = lgeo.attributes.position.array; let moved = false;
-    for (let i = 0; i < LN; i++) { if (pa[i * 3 + 2] > rz + 200) { pa[i * 3 + 2] -= 3600; moved = true; } }
+    for (let i = 0; i < LN; i++) { if (pa[i * 3 + 2] > rz - 250) { pa[i * 3 + 2] -= 3600; moved = true; } }
     if (moved) lgeo.attributes.position.needsUpdate = true;
     beacon.material.opacity = 0.5 + 0.5 * Math.sin(now * 0.006);
     // clips
