@@ -383,7 +383,7 @@ this.later(() => { if (!this.locked3) this.wideLock(); }, 7700);
 }
 shotVals(ph, st, now) {
 const out = { shotBeam: false, shotCam: false, lkOn: false, shotWide: false };
-if (ph !== 'cruise' || !st.shot) return out;
+if (ph !== 'cruise' || !st.shot || st.shot === 4) return out;
 if (st.shot === 3) {
   const K0 = 0.4; const fH = this.vH(); const PZ = 10, TLH = 28 + 4 * 78, TKB = 18, HEAD = 30, RW = 170, RH = 90, BH = 34, SD = 110;
   out.wTlX = 164; out.wTlY = Math.round(fH * 0.60); out.wTwW = Math.round(150 * K0); out.wTwH = Math.round(425 * K0); out.wTwX = Math.round(164 + (307 - 8) * K0); out.wTwY = Math.round(out.wTlY + (384 - 432) * K0);

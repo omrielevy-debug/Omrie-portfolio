@@ -478,7 +478,7 @@ this.setState(upd);
 }
 shotVals(ph, st, now) {
 const out = { shotBeam: false, shotCam: false, lkOn: false, shotWide: false };
-if (ph !== 'cruise' || !st.shot) return out;
+if (ph !== 'cruise' || !st.shot || st.shot === 4) return out;
 if (st.shot === 3) {
   const K0 = 0.4;
   const PZ = this.pz(), TLH = 40 + 4 * 104, TKB = 30, HEAD = 60, RW = 300, RH = 159, BH = 60, SD = 200;

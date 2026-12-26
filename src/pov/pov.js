@@ -147,16 +147,18 @@ export function startPov(o) {
   // Cockpit overlay: instrument panel, nose, spinning propeller.
   const ov = document.createElement('div');
   ov.style.cssText = 'position:absolute;left:50%;bottom:0;pointer-events:none;transform-origin:50% 100%;will-change:transform';
-  const ow = () => { const w = W(), h = H(); const byW = w * (mobile ? 1.75 : 1.06); const minH = h * (mobile ? 0.42 : 0.5); return Math.max(byW, minH * 1402 / 789); };
-  const place = () => { const w = ow(); ov.style.width = w + 'px'; ov.style.height = (w * 789 / 1402) + 'px'; ov.style.marginLeft = (-w / 2) + 'px'; ov.style.marginBottom = '0px'; };
+  const ow = () => { const w = W(), h = H(); const byW = w * (mobile ? 1.75 : 1.02); const minH = h * (mobile ? 0.42 : 0.5); return Math.max(byW, minH * 1402 / 789); };
+  const place = () => { const w = ow(), oh = w * 789 / 1402, h = H(); ov.style.width = w + 'px'; ov.style.height = oh + 'px'; ov.style.marginLeft = (-w / 2) + 'px';
+    // keep the nose low so the pilot can see ahead: the spinner sits at about two thirds of the screen height
+    ov.style.marginBottom = (-Math.max(0, oh * 0.5 - h * (1 - (mobile ? 0.7 : 0.6)))) + 'px'; };
   const img = document.createElement('img'); img.src = o.cockpitSrc; img.alt = ''; img.draggable = false;
   img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
   const prop = document.createElement('div');
   prop.style.cssText = 'position:absolute;left:49.9%;top:50.3%;width:40%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;' +
-    'background:radial-gradient(circle, transparent 0 9%, rgba(90,60,35,.03) 10%, rgba(90,60,35,.045) 70%, rgba(235,215,175,.08) 93%, transparent 97%);';
+    'background:none;';
   const blades = document.createElement('div');
   blades.style.cssText = 'position:absolute;inset:0;border-radius:50%;animation:povSpin .18s linear infinite;' +
-    'background:conic-gradient(from 0deg, rgba(80,52,30,0) 0deg, rgba(80,52,30,.16) 30deg, rgba(80,52,30,0) 70deg, rgba(80,52,30,0) 180deg, rgba(80,52,30,.16) 210deg, rgba(80,52,30,0) 250deg, rgba(70,45,25,0) 360deg);' +
+    'background:conic-gradient(from 0deg, rgba(80,52,30,0) 0deg, rgba(80,52,30,.1) 30deg, rgba(80,52,30,0) 70deg, rgba(80,52,30,0) 180deg, rgba(80,52,30,.1) 210deg, rgba(80,52,30,0) 250deg, rgba(70,45,25,0) 360deg);' +
     '-webkit-mask:radial-gradient(circle, transparent 0 9%, #000 11% 95%, transparent 97%);mask:radial-gradient(circle, transparent 0 9%, #000 11% 95%, transparent 97%)';
   prop.appendChild(blades);
   const st = document.createElement('style'); st.textContent = '@keyframes povSpin{to{transform:rotate(360deg)}}';
