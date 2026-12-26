@@ -240,7 +240,7 @@ const reset = { steered: false, pitch: 0, step: 0, sx: 0, sy: 0, view: 0, ti: 2,
 let t0 = 0;
 if (fromAir) { this.setState(Object.assign({ phase: 'cruise' }, reset)); this.cruiseT = Date.now(); this.w0 = 0; this.loop(); }
 else { this.setState(Object.assign({ phase: 'intro', cd: null }, reset)); this.cruiseT = Date.now(); this.loop();
-this.launch = () => { this.launch = null; if (this.state.phase !== 'intro') return; this.track('play'); import('../pov/pov.js').catch(() => {}); (new Image()).src = '/media/pov/cockpit.webp'; this.setState({ needStart: false }); this.later(() => this.bc('pre', true), 300); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 1500); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 2100); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 2700);
+this.launch = () => { this.launch = null; if (this.state.phase !== 'intro') return; this.track('play'); import('../pov/pov.js').catch(() => {}); ['/media/pov/cockpit.webp', '/assets/754d966fc6a5.webp', '/assets/dea211f72779.webp'].forEach((u) => { (new Image()).src = u; }); this.setState({ needStart: false }); this.later(() => this.bc('pre', true), 300); this.later(() => { this.setState({ cd: 3 }); this.sfx('beep'); }, 1500); this.later(() => { this.setState({ cd: 2 }); this.sfx('beep'); }, 2100); this.later(() => { this.setState({ cd: 1 }); this.sfx('beep'); }, 2700);
 this.later(() => { this.keys = {}; this.svx = 0; this.svy = 0; this.setState({ phase: 'cruise', cd: 'GO', sx: 0, sy: 0, pitch: 0, steered: false, face: 1 }); this.cruiseT = Date.now(); this.w0 = this.state.w || 0; this.bc('go', true); this.sfx('go'); }, 3300);
 this.later(() => this.setState({ cd: null }), 3900); };
 if (this.ac) this.launch(); else this.setState({ needStart: true }); t0 = 8200; }
@@ -632,10 +632,10 @@ const ready = new Promise((res) => { if (ck.complete) res(); else { ck.onload = 
 Promise.all([import('../pov/pov.js'), ready]).then(([M]) => {
 if (this.pov || !this.povHost || this.state.phase !== 'cruise' || this.state.shot) return;
 this.setState({ shot: 4 }); this.sfx('cut');
-this.pov = M.startPov({ host: this.povHost, mobile: false, clips: clips, tracks: D, cockpitSrc: '/media/pov/cockpit.webp', towerSrc: '/assets/0aee11802c10.webp', moonSrc: '/assets/3e8e475db63c.jpg', onCatch: (k) => this.povCatch(k), onEnd: () => this.povEnd() });
+this.pov = M.startPov({ host: this.povHost, mobile: false, clips: clips, tracks: D, cockpitSrc: '/media/pov/cockpit.webp', towerSrc: '/assets/0aee11802c10.webp', moonSrc: '/assets/3e8e475db63c.jpg', faceSrc: '/assets/754d966fc6a5.webp', smileSrc: '/assets/dea211f72779.webp', onHit: () => this.sfx('catch'), onCatch: (k) => this.povCatch(k), onEnd: () => this.povEnd() });
 }).catch(() => this.povEnd());
 }
-povCatch(k) { const st = this.state; const got = Object.assign({}, st.got || {}); if (got[k]) return; const first = Object.keys(got).length === 0; got[k] = st.now || 1; this.setState({ got: got }); this.sfx('catch'); const a = this.airSet().find((x) => x.key === k); this.bc(first ? 'first' : ['build', 'design', 'video'][a ? a.ti : 0], first); }
+povCatch(k) { const st = this.state; const got = Object.assign({}, st.got || {}); if (got[k]) return; const first = Object.keys(got).length === 0; got[k] = st.now || 1; this.setState({ got: got }); const a = this.airSet().find((x) => x.key === k); this.bc(first ? 'first' : ['build', 'design', 'video'][a ? a.ti : 0], first); }
 extX() { const W = window.innerWidth || 1440, H = window.innerHeight || 900; const sc = Math.min(W / 1440, H / 900); return Math.max(0, Math.round((W / sc - 1440) / 2)); }
 povStop() { if (this.pov) { try { this.pov.stop(); } catch (err) {} this.pov = null; } }
 povEnd() { this.povStop(); if (this.state.shot !== 4) return; const list = this.povList || []; const maxD = list.reduce((m, a) => Math.max(m, a.d), 0); const w0 = this.w0 || 0; const w = Math.max(this.state.w || 0, w0 + maxD + 1720 + this.extX()); this.setState({ shot: 0, w: w }); this.sfx('cut'); this.crossZoom(true); }

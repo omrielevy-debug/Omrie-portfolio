@@ -140,7 +140,7 @@ export function startPov(o) {
     m.position.set((Math.random() - 0.5) * RANGE_X * 1.7, -6 + Math.random() * (RANGE_Y + 4), z);
     m.rotation.y = -1.22 + (Math.random() - 0.5) * 0.12;
     scene.add(m);
-    return { key: c.key, ti: c.ti, label: c.label, m, mats: [side, face, halo.material], done: false, t: 0, bob: Math.random() * 6 };
+    return { key: c.key, ti: c.ti, label: c.label, name: c.name, color: c.color, bg: c.bg, m, mats: [side, face, halo.material], done: false, t: 0, bob: Math.random() * 6 };
   });
   const endZ = cards.length ? -(300 + (cards.length - 1) * GAP) - 120 : -900;
 
@@ -162,7 +162,59 @@ export function startPov(o) {
     '-webkit-mask:radial-gradient(circle, transparent 0 9%, #000 11% 95%, transparent 97%);mask:radial-gradient(circle, transparent 0 9%, #000 11% 95%, transparent 97%)';
   prop.appendChild(blades);
   const st = document.createElement('style'); st.textContent = '@keyframes povSpin{to{transform:rotate(360deg)}}';
-  ov.appendChild(img); ov.appendChild(prop); host.appendChild(st); host.appendChild(ov); place();
+  // Rear-view mirror on a strut above the left side of the rim: the pilot's face, smiling on each catch.
+  const mir = document.createElement('div');
+  mir.style.cssText = 'position:absolute;' + (mobile ? 'left:24.6%;top:47%;' : 'left:14%;top:47%;') + 'width:12%;aspect-ratio:1.9;border-radius:46%/60%;padding:0.45%;box-sizing:border-box;' +
+    'background:linear-gradient(160deg,#e7c27a,#8a6430 55%,#5b3f1c);box-shadow:0 6px 18px rgba(0,0,0,.55)';
+  // Brass arm from the mirror down to a clamp on the left side of the nose, so the mirror is mounted on the plane.
+  const arm = document.createElement('div');
+  arm.style.cssText = 'position:absolute;' + (mobile ? 'left:30.6%;top:57.2%;width:7.4%;transform:rotate(57deg);' : 'left:24.5%;top:56.5%;width:11.8%;transform:rotate(41.8deg);') + 'height:1.15%;transform-origin:0 50%;border-radius:6px;' +
+    'background:linear-gradient(180deg,#e2bd74,#9a7036 55%,#4d3416);box-shadow:0 2px 4px rgba(0,0,0,.5)';
+  const clamp = document.createElement('div');
+  clamp.style.cssText = 'position:absolute;' + (mobile ? 'left:34.6%;top:68.4%;' : 'left:33.2%;top:69.6%;') + 'width:1.9%;aspect-ratio:1.4;border-radius:40%;transform:translate(-50%,-50%) rotate(-30deg);' +
+    'background:radial-gradient(circle at 35% 30%,#f1d08a,#8a6430 60%,#3b2a14);box-shadow:0 2px 5px rgba(0,0,0,.6)';
+  const knob = document.createElement('div');
+  knob.style.cssText = 'position:absolute;' + (mobile ? 'left:30.7%;top:57.3%;' : 'left:24.6%;top:56.6%;') + 'width:1.3%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#f1d08a,#7a5626 70%)';
+  const glass = document.createElement('div');
+  glass.style.cssText = 'position:relative;width:100%;height:100%;border-radius:inherit;overflow:hidden;background:#0d1828';
+  const faceA = document.createElement('div'), faceB = document.createElement('div');
+  [faceA, faceB].forEach((f, i) => { f.style.cssText = 'position:absolute;inset:0;background-repeat:no-repeat;background-size:240% auto;background-position:40% 7%;transform:scaleX(-1);transition:opacity .18s ease;opacity:' + (i ? 0 : 1); });
+  if (o.faceSrc) faceA.style.backgroundImage = 'url(' + o.faceSrc + ')';
+  if (o.smileSrc) faceB.style.backgroundImage = 'url(' + o.smileSrc + ')';
+  const shine = document.createElement('div');
+  shine.style.cssText = 'position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.28),rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.12));pointer-events:none';
+  glass.appendChild(faceA); glass.appendChild(faceB); glass.appendChild(shine); mir.appendChild(glass);
+  let smileT = 0;
+  const smile = () => { faceA.style.opacity = '0'; faceB.style.opacity = '1'; clearTimeout(smileT); smileT = setTimeout(() => { faceA.style.opacity = '1'; faceB.style.opacity = '0'; }, 1400); };
+  ov.appendChild(img); ov.appendChild(prop); ov.appendChild(arm); ov.appendChild(clamp); ov.appendChild(mir); ov.appendChild(knob); host.appendChild(st); host.appendChild(ov); place();
+
+  // A caught clip turns into a tag and is pulled along an arc up to its counter (about one second).
+  const pull = (c) => {
+    const v = c.m.position.clone().project(camera);
+    let sx = (v.x * 0.5 + 0.5) * W(), sy = (-v.y * 0.5 + 0.5) * H();
+    sx = Math.max(120, Math.min(W() - 120, sx)); sy = Math.max(H() * 0.25, Math.min(H() * 0.7, sy));
+    const lbl = c.label;
+    let ex = W() / 2, ey = 30;
+    const el = [...document.querySelectorAll('span')].find((e) => e.textContent.trim().startsWith(lbl + ' ') && e.textContent.includes('/'));
+    if (el) { const r = el.getBoundingClientRect(), hr = host.getBoundingClientRect(); const k = hr.width / (host.clientWidth || hr.width); ex = (r.left + r.width / 2 - hr.left) / k; ey = (r.top + r.height / 2 - hr.top) / k; }
+    const tag = document.createElement('div');
+    tag.style.cssText = 'position:absolute;left:0;top:0;width:170px;height:40px;margin:-20px 0 0 -85px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:4px;' +
+      'font-family:Inter,sans-serif;font-size:13px;font-weight:600;color:#F4F1EA;white-space:nowrap;overflow:hidden;pointer-events:none;z-index:5;background:' + c.bg + ';box-shadow:0 0 22px ' + c.color + ',0 0 4px ' + c.color;
+    const t1 = document.createElement('span'); t1.textContent = lbl; t1.style.cssText = 'font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.06em;color:' + c.color;
+    const t2 = document.createElement('span'); t2.textContent = c.name; t2.style.cssText = 'overflow:hidden;text-overflow:ellipsis';
+    tag.appendChild(t1); tag.appendChild(t2); host.appendChild(tag);
+    const mx = sx + (ex - sx) * 0.2 + (ex > sx ? -70 : 70), my = sy - (sy - ey) * 0.62;
+    try {
+      tag.animate([
+        { transform: 'translate(' + sx + 'px,' + sy + 'px) scale(1.7)', opacity: 1 },
+        { transform: 'translate(' + mx + 'px,' + my + 'px) scale(1.15)', opacity: 1, offset: 0.45 },
+        { transform: 'translate(' + ex + 'px,' + ey + 'px) scale(0.7)', opacity: 1, offset: 0.85 },
+        { transform: 'translate(' + ex + 'px,' + ey + 'px) scale(0.5)', opacity: 0 },
+      ], { duration: 1050, easing: 'cubic-bezier(.45,0,.35,1)', fill: 'forwards' });
+    } catch (err) {}
+    setTimeout(() => { tag.remove(); if (o.onCatch) o.onCatch(c.key); }, 900);
+  };
+
 
   // Steering: arrows/WASD on the keyboard, dragging with mouse or finger.
   const keys = {};
@@ -212,11 +264,12 @@ export function startPov(o) {
     // clips
     cards.forEach((c) => {
       const m = c.m;
-      if (c.done) { c.t += dt; const goal = counterPoint(c.ti); m.position.lerp(goal, Math.min(1, dt * 6)); m.quaternion.slerp(camera.getWorldQuaternion(new THREE.Quaternion()), Math.min(1, dt * 8)); const sc = Math.max(0.12, 1 - c.t * 1.6); m.scale.setScalar(sc); const op = c.t < 0.45 ? 1 : Math.max(0, 1 - (c.t - 0.45) * 4); c.mats.forEach((mt) => { mt.transparent = true; mt.opacity = op; }); if (op <= 0) m.visible = false; return; }
+      if (c.done) { return; }
+      if (false) { c.t += dt; const goal = counterPoint(c.ti); m.position.lerp(goal, Math.min(1, dt * 6)); m.quaternion.slerp(camera.getWorldQuaternion(new THREE.Quaternion()), Math.min(1, dt * 8)); const sc = Math.max(0.12, 1 - c.t * 1.6); m.scale.setScalar(sc); const op = c.t < 0.45 ? 1 : Math.max(0, 1 - (c.t - 0.45) * 4); c.mats.forEach((mt) => { mt.transparent = true; mt.opacity = op; }); if (op <= 0) m.visible = false; return; }
       m.position.y += Math.sin(now * 0.002 + c.bob) * 0.03;
       const dz = m.position.z - rz;
       if (dz > -8 && dz < 10) {
-        if (Math.abs(m.position.x - cx) < CATCH_X && Math.abs(m.position.y - cy) < CATCH_Y) { c.done = true; if (o.onCatch) o.onCatch(c.key); }
+        if (Math.abs(m.position.x - cx) < CATCH_X && Math.abs(m.position.y - cy) < CATCH_Y) { c.done = true; m.visible = false; smile(); if (o.onHit) o.onHit(c.key); pull(c); }
       }
       if (dz > 40) m.visible = false;
     });
@@ -229,7 +282,7 @@ export function startPov(o) {
 
   return {
     stop() {
-      if (stopped) return; stopped = true;
+      if (stopped) return; stopped = true; clearTimeout(smileT);
       cancelAnimationFrame(raf); ro.disconnect();
       window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
       host.removeEventListener('pointerdown', pd); host.removeEventListener('pointermove', pm); host.removeEventListener('pointerup', pu); host.removeEventListener('pointercancel', pu);

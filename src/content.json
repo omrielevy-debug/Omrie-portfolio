@@ -36,7 +36,7 @@
       }
     },
     "seo": {
-      "alternateName": "עמרי לוי",
+      "alternateName": ["עמרי לוי", "עומרי לוי", "Omri Levy"],
       "email": "Omrielevy@gmail.com",
       "city": "Tel Aviv",
       "country": "IL",
@@ -79,7 +79,7 @@
           "start": 34,
           "len": 33.24,
           "kind": "product",
-          "body": "Animated interactive children's books in Hebrew.",
+          "body": "Animated interactive children's books in Hebrew.\nWritten by Jorge Iwryn",
           "embed": "/book/?embed=1",
           "image": "/book/media/page_00.webp",
           "reel": true,

@@ -123,7 +123,8 @@ ${svcHtml}
     },
     generateBundle() {
       const d = seoData();
-      const lines = [`# ${d.name}`, '', `> ${d.roles}. ${d.subtitle}`, '', `Portfolio: ${SITE}/`, ...d.sameAs.map((u) => `- ${u}`), ''];
+      const alt = [].concat(d.seo.alternateName || []);
+      const lines = [`# ${d.name}`, '', `> ${d.roles}. ${d.subtitle}`, '', ...(alt.length ? [`Also written: ${alt.join(', ')}`, ''] : []), `Portfolio: ${SITE}/`, ...d.sameAs.map((u) => `- ${u}`), ''];
       if (d.about) lines.push('## About', '', d.about, '');
       const svcLines = (v) => { if (v) lines.push(`## ${v.title}`, '', v.intro, '', ...v.items.map((n) => `- ${n}`), '', v.contact, ''); };
       if (d.services) svcLines(d.services.en);
