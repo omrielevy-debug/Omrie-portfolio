@@ -146,6 +146,9 @@ export function startPov(o) {
   beacon.position.set(0, 870, 0); beacon.scale.set(110, 110, 1); tower.add(beacon);
 
   // The clips to catch, flying at the pilot.
+  // at the cut, the first three clips are already close in front of the plane; the rest follow at the normal gap
+  const NEAR = [-75, -140, -210];
+  const slotZ = (j) => (j < NEAR.length ? NEAR[j] : NEAR[NEAR.length - 1] - (j - NEAR.length + 1) * GAP);
   let px = (Math.random() - 0.5) * 30, py = 12;
   const cards = (o.clips || []).map((c, i) => {
     const tex = track(cardTexture(c.label, c.name, c.color, c.bg));
@@ -154,7 +157,7 @@ export function startPov(o) {
     const m = new THREE.Mesh(track(new THREE.BoxGeometry(50, 11.5, 3.2)), [side, side, side, side, face, face]);
     const halo = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: track(glowTexture(new THREE.Color(c.color).toArray().map((v) => Math.round(v * 255)).join(','))), blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.35 })));
     halo.scale.set(70, 30, 1); m.add(halo);
-    const z = i === 0 ? -85 : -(85 + i * GAP);
+    const z = slotZ(i);
     // a flowing path: each clip is a short hop from the one before, so the pilot can chain catches
     // spread out: each clip lands well away from the one before, across the whole width and height
     if (i === 0) { px = -18; py = 6; } else {
@@ -175,7 +178,6 @@ export function startPov(o) {
   for (let i = 0; i < SN; i++) putStreak(i, -20 - Math.random() * 420, 0, 0);
   const sgeo = track(new THREE.BufferGeometry()); sgeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   scene.add(new THREE.LineSegments(sgeo, track(new THREE.LineBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))));
-  const endZ = cards.length ? -(85 + (cards.length - 1) * GAP) - 120 : -900;
 
   // Cockpit overlay: instrument panel, nose, spinning propeller.
   const ov = document.createElement('div');
@@ -372,7 +374,10 @@ export function startPov(o) {
       last = performance.now(); t0 = last; raf = requestAnimationFrame(step);
       showHint();
     },
-    drop(keys) { const K = {}; (keys || []).forEach((k) => { K[k] = true; }); cards.forEach((c) => { if (K[c.key] && !c.done) { c.done = true; c.m.visible = false; } }); },
+    drop(keys) { const K = {}; (keys || []).forEach((k) => { K[k] = true; }); cards.forEach((c) => { if (K[c.key] && !c.done) { c.done = true; c.m.visible = false; } });
+      // close the gaps, so the clips still to catch start right in front of the plane
+      let j = 0; cards.forEach((c) => { if (!c.done) c.m.position.z = slotZ(j++); });
+      try { renderer.render(scene, camera); } catch (err) {} },
     stop(later) {
       if (stopped) return; stopped = true; clearTimeout(smileT); clearTimeout(hintT);
       cancelAnimationFrame(raf); ro.disconnect();
