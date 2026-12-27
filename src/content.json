@@ -132,7 +132,7 @@
         {
           "name": "SCENE NOT YET WRITTEN",
           "start": 166.76,
-          "len": 26,
+          "len": 18.52,
           "kind": "product",
           "blank": true,
           "body": "The writer is still staring at a blank page. So are you."
@@ -155,7 +155,7 @@
       "clips": [
         {
           "name": "INSIDE THE TERRITORY",
-          "start": 7,
+          "start": 5.68,
           "len": 22,
           "kind": "design",
           "body": "",
@@ -165,7 +165,7 @@
         },
         {
           "name": "Everything Fits in the Bag",
-          "start": 53.76,
+          "start": 61.84,
           "len": 26,
           "kind": "design",
           "reel": true,
@@ -195,8 +195,8 @@
         },
         {
           "name": "THIS CLIP IS ACTING",
-          "start": 206.52,
-          "len": 30,
+          "start": 213.6,
+          "len": 22.92,
           "kind": "design",
           "blank": true,
           "body": "This clip is only pretending to be a project. Applaud anyway."
@@ -229,8 +229,8 @@
       "clips": [
         {
           "name": "THE CAR KEEPS COMING BACK",
-          "start": 5.76,
-          "len": 22.24,
+          "start": 9.44,
+          "len": 17.48,
           "kind": "video",
           "body": "A personal AI film that started as an image in my head and was built up in layers. Once the visual texture was locked, I generated the shots I wanted to work with: the dance, the run, the car that keeps coming back. Something just out of reach. That feeling, and the way it lingers, is what I wanted to get across. This is an excerpt from the full piece.",
           "video": "/media/car/car.mp4",
@@ -245,7 +245,7 @@
         },
         {
           "name": "LOST IN BLOOM",
-          "start": 38.76,
+          "start": 38.36,
           "len": 22.76,
           "kind": "video",
           "body": "An AI film that began with a simple urge: to work with a maze. I started building it as still images, and as the maze revealed itself, so did the idea that it should be made of flowers. If you're going to get lost, it might as well be somewhere gentle, a world that doesn't threaten. The woman and the man moving through it hint at a kind of utopia, a place where wandering is the point and every wrong turn still blooms. This is an excerpt from the full piece.",
@@ -259,8 +259,8 @@
           }
         },
         {
-          "start": 71.52,
-          "len": 30,
+          "start": 78.52,
+          "len": 20.08,
           "name": "FASHION",
           "kind": "video",
           "reel": true,
@@ -302,7 +302,7 @@
         },
         {
           "name": "A TATTOO OF A STORY",
-          "start": 191,
+          "start": 202.48,
           "len": 21.24,
           "kind": "video",
           "body": "Editing for A Tattoo of a Story, the digital course of Lior Rubin, one of Israel's leading hand-poke tattoo artists. 80 lessons, shaped from many hours of studio footage into a calm, clear learning flow, from the roots of the craft through technique to the finished piece. Below are a few short samples from the course.",
@@ -337,7 +337,7 @@
         {
           "name": "DOCUMENTARY FILMS",
           "start": 260.52,
-          "len": 25.48,
+          "len": 22.8,
           "kind": "video",
           "reel": true,
           "body": "My childhood's view: Latrun's hills. \"Oasis of Peace\", a settlement set on Hill 314, was founded on coexistence between Arabs and Jews. Ibrahim, a Bedouin herder, has lived there with his family for 51 years. Since 1999, the settlement and the Silence Monastery, the landowners, have had an agreement, and as a result Ibrahim has been threatened with deportation.",
@@ -377,7 +377,7 @@
         },
         {
           "name": "A Penguin Is a Penguin",
-          "start": 154,
+          "start": 172.48,
           "len": 21.76,
           "kind": "video",
           "body": "[ONE-LINE DESCRIPTION]",
