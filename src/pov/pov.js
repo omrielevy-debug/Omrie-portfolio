@@ -2,9 +2,9 @@
 // startPov(opts) mounts a canvas + cockpit overlay into opts.host and returns { stop }.
 import * as THREE from 'three';
 
-const SPEED = 110;          // world units per second
-const GAP = 105;           // distance between clip cards
-const CATCH_X = 32, CATCH_Y = 20;
+const SPEED = 175;          // world units per second
+const GAP = 95;            // distance between clip cards
+const CATCH_X = 34, CATCH_Y = 22;
 const RANGE_X = 70, RANGE_Y = 38;
 
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -133,6 +133,7 @@ export function startPov(o) {
   beacon.position.set(0, 870, 0); beacon.scale.set(110, 110, 1); tower.add(beacon);
 
   // The clips to catch, flying at the pilot.
+  let px = (Math.random() - 0.5) * 30, py = 12;
   const cards = (o.clips || []).map((c, i) => {
     const tex = track(cardTexture(c.label, c.name, c.color, c.bg));
     const side = track(new THREE.MeshStandardMaterial({ color: new THREE.Color(c.bg), emissive: new THREE.Color(c.color), emissiveIntensity: 0.45, roughness: 0.4 }));
@@ -141,11 +142,20 @@ export function startPov(o) {
     const halo = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: track(glowTexture(new THREE.Color(c.color).toArray().map((v) => Math.round(v * 255)).join(','))), blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.35 })));
     halo.scale.set(70, 30, 1); m.add(halo);
     const z = -(140 + i * GAP);
-    m.position.set((Math.random() - 0.5) * RANGE_X * 1.7, -6 + Math.random() * (RANGE_Y + 4), z);
+    // a flowing path: each clip is a short hop from the one before, so the pilot can chain catches
+    px = Math.max(-RANGE_X * 0.85, Math.min(RANGE_X * 0.85, px + (Math.random() - 0.5) * 100)); py = Math.max(-6, Math.min(RANGE_Y, py + (Math.random() - 0.5) * 40));
+    m.position.set(i === 0 ? px * 0.4 : px, i === 0 ? 10 : py, z);
     m.rotation.y = -1.22 + (Math.random() - 0.5) * 0.12;
     scene.add(m);
     return { key: c.key, ti: c.ti, label: c.label, name: c.name, color: c.color, bg: c.bg, m, mats: [side, face, halo.material], done: false, t: 0, bob: Math.random() * 6 };
   });
+  // Speed streaks: thin lines of wind rushing past close to the plane.
+  const SN = mobile ? 60 : 130, sp = new Float32Array(SN * 6);
+  const putStreak = (i, z, ox, oy) => { let x, y; do { x = (Math.random() - 0.5) * 320; y = (Math.random() - 0.5) * 200; } while (Math.abs(x) < 28 && Math.abs(y) < 22);
+    x += ox; y += oy; sp[i * 6] = x; sp[i * 6 + 1] = y; sp[i * 6 + 2] = z; sp[i * 6 + 3] = x; sp[i * 6 + 4] = y; sp[i * 6 + 5] = z + 16 + Math.random() * 14; };
+  for (let i = 0; i < SN; i++) putStreak(i, -20 - Math.random() * 420, 0, 0);
+  const sgeo = track(new THREE.BufferGeometry()); sgeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  scene.add(new THREE.LineSegments(sgeo, track(new THREE.LineBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))));
   const endZ = cards.length ? -(140 + (cards.length - 1) * GAP) - 120 : -900;
 
   // Cockpit overlay: instrument panel, nose, spinning propeller.
@@ -154,7 +164,7 @@ export function startPov(o) {
   const ow = () => { const w = W(), h = H(); const byW = w * (mobile ? 1.75 : 1.02); const minH = h * (mobile ? 0.42 : 0.5); return Math.max(byW, minH * 1402 / 789); };
   const place = () => { const w = ow(), oh = w * 789 / 1402, h = H(); ov.style.width = w + 'px'; ov.style.height = oh + 'px'; ov.style.marginLeft = (-w / 2) + 'px';
     // keep the nose low so the pilot can see ahead: the spinner sits at about two thirds of the screen height
-    ov.style.marginBottom = (-Math.max(0, oh * 0.5 - h * (1 - (mobile ? 0.7 : 0.6)))) + 'px'; };
+    ov.style.marginBottom = (-Math.max(0, oh * 0.5 - h * (1 - (mobile ? 0.75 : 0.69)))) + 'px'; };
   const img = document.createElement('img'); img.src = o.cockpitSrc; img.alt = ''; img.draggable = false;
   img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
   const prop = document.createElement('div');
@@ -162,7 +172,7 @@ export function startPov(o) {
     'background:none;';
   const blades = document.createElement('div');
   blades.style.cssText = 'position:absolute;inset:0;border-radius:50%;animation:povSpin .18s linear infinite;' +
-    'background:conic-gradient(from 0deg, rgba(80,52,30,0) 0deg, rgba(80,52,30,.1) 30deg, rgba(80,52,30,0) 70deg, rgba(80,52,30,0) 180deg, rgba(80,52,30,.1) 210deg, rgba(80,52,30,0) 250deg, rgba(70,45,25,0) 360deg);' +
+    'background:conic-gradient(from 0deg, rgba(80,52,30,0) 0deg, rgba(80,52,30,.035) 30deg, rgba(80,52,30,0) 70deg, rgba(80,52,30,0) 180deg, rgba(80,52,30,.035) 210deg, rgba(80,52,30,0) 250deg, rgba(70,45,25,0) 360deg);' +
     '-webkit-mask:radial-gradient(circle, transparent 0 9%, #000 11% 95%, transparent 97%);mask:radial-gradient(circle, transparent 0 9%, #000 11% 95%, transparent 97%)';
   prop.appendChild(blades);
   const st = document.createElement('style'); st.textContent = '@keyframes povSpin{to{transform:rotate(360deg)}}';
@@ -188,8 +198,24 @@ export function startPov(o) {
   const shine = document.createElement('div');
   shine.style.cssText = 'position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.28),rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.12));pointer-events:none';
   glass.appendChild(faceA); glass.appendChild(faceB); glass.appendChild(shine); mir.appendChild(glass);
-  let smileT = 0;
+  let smileT = 0, hitK = 0;
+  const baseFov = mobile ? 72 : 60;
+  const hit = (c) => {
+    hitK = 1; const r = ret.getBoundingClientRect(), hr = host.getBoundingClientRect(); const x = r.left + r.width / 2 - hr.left, y = r.top + r.height / 2 - hr.top;
+    flash.style.background = 'radial-gradient(circle at ' + x + 'px ' + y + 'px, ' + c.color + ' 0%, rgba(255,255,255,.25) 18%, rgba(0,0,0,0) 55%)';
+    if (flash.animate) flash.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 380, easing: 'ease-out' });
+    if (!host.animate) return;
+    for (let i = 0; i < 12; i++) { const s = document.createElement('div'); const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4, d = 60 + Math.random() * 70;
+      s.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;pointer-events:none;background:' + c.color + ';box-shadow:0 0 10px ' + c.color;
+      host.appendChild(s); const an = s.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px) scale(.2)', opacity: 0 }], { duration: 520 + Math.random() * 200, easing: 'cubic-bezier(.2,.7,.3,1)' }); an.onfinish = () => s.remove(); }
+  };
   const smile = () => { faceA.style.opacity = '0'; faceB.style.opacity = '1'; clearTimeout(smileT); smileT = setTimeout(() => { faceA.style.opacity = '1'; faceB.style.opacity = '0'; }, 1400); };
+  // Aim: where the plane will hit. Lights up in the clip's colour when one is on the line.
+  const ret = document.createElement('div');
+  ret.style.cssText = 'position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px solid rgba(244,241,234,.55);box-sizing:border-box;pointer-events:none;will-change:transform;transition:border-color .12s,box-shadow .12s,width .12s,height .12s,margin .12s';
+  const dot = document.createElement('div'); dot.style.cssText = 'position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:rgba(244,241,234,.8)';
+  ret.appendChild(dot); host.appendChild(ret);
+  const flash = document.createElement('div'); flash.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0'; host.appendChild(flash);
   ov.appendChild(img); ov.appendChild(prop); ov.appendChild(arm); ov.appendChild(clamp); ov.appendChild(mir); ov.appendChild(knob); host.appendChild(st); host.appendChild(ov); place();
 
   // A caught clip turns into a tag and is pulled along an arc up to its counter (about one second).
@@ -243,19 +269,26 @@ export function startPov(o) {
     const dir = v.sub(camera.getWorldPosition(new THREE.Vector3())).normalize();
     return camera.getWorldPosition(new THREE.Vector3()).add(dir.multiplyScalar(45));
   };
+  const aimV = new THREE.Vector3(); let lockC = null;
   let stopped = false, raf = 0, last = performance.now(), cx = 0, cy = 0, vx = 0, svx = 0, svy = 0, ended = false, t0 = last;
   const step = (now) => {
     if (stopped) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     const kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
     const ky = (keys.arrowup || keys.w ? 1 : 0) - (keys.arrowdown || keys.s ? 1 : 0);
-    svx += (kx * 160 - svx) * Math.min(1, dt * 7); svy += (ky * 100 - svy) * Math.min(1, dt * 7);
+    svx += (kx * 250 - svx) * Math.min(1, dt * 11); svy += (ky * 150 - svy) * Math.min(1, dt * 11);
     if (Math.abs(svx) > 0.5 || Math.abs(svy) > 0.5) { tx = Math.max(-RANGE_X, Math.min(RANGE_X, tx + svx * dt)); ty = Math.max(-RANGE_Y, Math.min(RANGE_Y, ty + svy * dt)); }
-    const nx = cx + (tx - cx) * Math.min(1, dt * 5), ny = cy + (ty - cy) * Math.min(1, dt * 5);
+    const nx = cx + (tx - cx) * Math.min(1, dt * 9), ny = cy + (ty - cy) * Math.min(1, dt * 9);
     vx = (nx - cx) / Math.max(dt, 1e-3); cx = nx; cy = ny;
     rig.position.x = cx; rig.position.y = cy; rig.position.z -= SPEED * dt;
-    const roll = Math.max(-0.26, Math.min(0.26, -vx * 0.0028));
-    camera.rotation.z += (roll - camera.rotation.z) * Math.min(1, dt * 4);
+    const roll = Math.max(-0.36, Math.min(0.36, -vx * 0.0024));
+    camera.rotation.z += (roll - camera.rotation.z) * Math.min(1, dt * 5);
+    // a little turn of the head into the bank
+    const yaw = Math.max(-0.1, Math.min(0.1, -vx * 0.0006)); camera.rotation.y += (yaw - camera.rotation.y) * Math.min(1, dt * 4);
+    hitK = Math.max(0, hitK - dt * 3.2);
+    camera.position.x = (Math.sin(now * 0.043) * 0.12 + (Math.random() - 0.5) * 2.4 * hitK);
+    camera.position.y = (Math.sin(now * 0.057) * 0.1 + (Math.random() - 0.5) * 1.6 * hitK);
+    const fov = baseFov + 6 * hitK * hitK; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.rotation.x = (ty - cy) * 0.004;
     const shake = Math.sin(now * 0.05) * 0.6 + Math.sin(now * 0.031) * 0.4;
     ov.style.transform = 'rotate(' + (camera.rotation.z * 57.3 * 0.55).toFixed(2) + 'deg) translateY(' + (shake + (cy - ty) * 0.6).toFixed(1) + 'px)';
@@ -264,6 +297,8 @@ export function startPov(o) {
     const pa = lgeo.attributes.position.array; let moved = false;
     for (let i = 0; i < LN; i++) { if (pa[i * 3 + 2] > rz - 250) { pa[i * 3 + 2] -= 3600; moved = true; } }
     if (moved) lgeo.attributes.position.needsUpdate = true;
+    for (let i = 0; i < SN; i++) { if (sp[i * 6 + 2] > rz + 4) putStreak(i, rz - 380 - Math.random() * 120, cx, cy); }
+    sgeo.attributes.position.needsUpdate = true;
     beacon.material.opacity = 0.5 + 0.5 * Math.sin(now * 0.006);
     // clips
     cards.forEach((c) => {
@@ -273,14 +308,19 @@ export function startPov(o) {
       m.position.y += Math.sin(now * 0.002 + c.bob) * 0.03;
       const dz = m.position.z - rz;
       if (dz > -8 && dz < 10) {
-        if (Math.abs(m.position.x - cx) < CATCH_X && Math.abs(m.position.y - cy) < CATCH_Y) { c.done = true; m.visible = false; smile(); if (o.onHit) o.onHit(c.key); pull(c); }
+        if (Math.abs(m.position.x - cx) < CATCH_X && Math.abs(m.position.y - cy) < CATCH_Y) { c.done = true; m.visible = false; smile(); hit(c); if (o.onHit) o.onHit(c.key); pull(c); }
       }
       if (dz > 40) m.visible = false;
     });
+    // aim: the point the plane is heading for, and whether a clip is on that line
+    aimV.set(cx, cy, rz - 90).project(camera);
+    let lock = null; for (let i = 0; i < cards.length; i++) { const c = cards[i]; if (c.done) continue; const dz = c.m.position.z - rz; if (dz < -320 || dz > 0) continue; if (Math.abs(c.m.position.x - cx) < CATCH_X && Math.abs(c.m.position.y - cy) < CATCH_Y) { lock = c; break; } }
+    ret.style.transform = 'translate(' + ((aimV.x * 0.5 + 0.5) * W()).toFixed(1) + 'px,' + ((-aimV.y * 0.5 + 0.5) * H()).toFixed(1) + 'px)';
+    if (lock !== lockC) { lockC = lock; ret.style.borderColor = lock ? lock.color : 'rgba(244,241,234,.55)'; ret.style.boxShadow = lock ? '0 0 14px ' + lock.color + ', inset 0 0 8px ' + lock.color : 'none'; dot.style.background = lock ? lock.color : 'rgba(244,241,234,.8)'; }
     renderer.render(scene, camera);
     // the shot ends on time while clips are still coming, so the cut back to the side view feels continuous
     const allGone = cards.every((c) => c.done || c.m.position.z - rz > 10);
-    if (!ended && (now - t0 > (o.durMs || 10500) || allGone)) { ended = true; if (o.onEnd) o.onEnd(cards.filter((c) => c.done || c.m.position.z - rz > -10).map((c) => c.key)); }
+    if (!ended && (now - t0 > (o.durMs || 9500) || allGone)) { ended = true; if (o.onEnd) o.onEnd(cards.filter((c) => c.done || c.m.position.z - rz > -10).map((c) => c.key)); }
     if (!stopped) raf = requestAnimationFrame(step);
   };
   const upload = () => { disposables.forEach((d) => { if (d && d.isTexture) { try { renderer.initTexture(d); } catch (err) {} } }); };

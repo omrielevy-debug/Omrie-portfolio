@@ -538,7 +538,7 @@ povPrep() {
 if (this.povPrepT || this.pov || !this.povHost || this.state.phase !== 'cruise') return;
 const st = this.state; const D = this.data(); const got = st.got || {};
 const w = st.w || 0, w0 = this.w0 || 0;
-const list = this.airSet().filter((a) => !got[a.key] && this.airX(a, w) > 260).sort((a, b) => a.d - b.d).slice(0, 14);
+const list = this.airSet().filter((a) => !got[a.key] && this.airX(a, w) > 260).sort((a, b) => a.d - b.d).slice(0, 20);
 if (!list.length) return;
 this.povList = list; this.povPrepT = Date.now();
 const lbl = ['BUILD', 'DESIGN', 'VIDEO'];
