@@ -1,6 +1,8 @@
 // First-person (pilot's eyes) flight shot, rendered with three.js.
 // startPov(opts) mounts a canvas + cockpit overlay into opts.host and returns { stop }.
 import * as THREE from 'three';
+// the boards use React's low-priority updates for catches, so the flight keeps its frame rate
+export { startTransition } from 'react';
 
 const SPEED = 158;          // world units per second
 const GAP = 130;           // distance between clip cards
@@ -51,21 +53,39 @@ export function startPov(o) {
   host.innerHTML = '';
   let shown = !o.hidden;
   // decode the cockpit and both mirror faces ahead of time, so neither the cut nor the first smile waits on them
-  const keepImgs = [o.cockpitSrc, o.faceSrc, o.smileSrc].filter(Boolean).map((u) => { const im = new Image(); im.src = u; if (im.decode) im.decode().catch(() => {}); return im; });
+  const citySrc = o.citySrc || '/media/pov/city.webp', moonImg = o.moonImg || '/media/pov/moon.webp';
+  const keepImgs = [o.cockpitSrc, o.faceSrc, o.smileSrc, citySrc, moonImg].filter(Boolean).map((u) => { const im = new Image(); im.src = u; if (im.decode) im.decode().catch(() => {}); return im; });
   host.style.visibility = shown ? 'visible' : 'hidden';
   host.style.pointerEvents = shown ? 'auto' : 'none'; host.style.touchAction = 'none'; host.style.overflow = 'hidden'; host.style.cursor = 'grab';
-  const W = () => host.clientWidth || 1440, H = () => host.clientHeight || 900;
+  // the size is read once and on resize only: reading it every frame forced the browser to re-measure the page each frame
+  let cw = host.clientWidth || 1440, ch = host.clientHeight || 900;
+  const W = () => cw, H = () => ch;
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
   renderer.setSize(W(), H(), false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const cv = renderer.domElement; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+  // Behind the 3D: the same night city as the side view, with its blue haze on the horizon, and the big moon up on the right.
+  const bd = document.createElement('div');
+  bd.style.cssText = 'position:absolute;left:50%;top:50%;pointer-events:none;background:#03070d url(' + citySrc + ') center/100% 100% no-repeat;will-change:transform';
+  const moonEl = document.createElement('div');
+  moonEl.style.cssText = 'position:absolute;pointer-events:none;background:url(' + moonImg + ') center/contain no-repeat;mix-blend-mode:screen;opacity:.92';
+  const moonHalo = document.createElement('div');
+  moonHalo.style.cssText = 'position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(circle, rgba(200,220,255,.30) 0%, rgba(160,190,255,.12) 34%, transparent 66%)';
+  bd.appendChild(moonHalo); bd.appendChild(moonEl);
+  const HZ = 0.594; // where the horizon sits in the city picture
+  const placeBd = () => { const w = W(), h = H(); let bw = w * 1.4, bh = bw * 926 / 2160; if (bh < h * 1.5) { bh = h * 1.5; bw = bh * 2160 / 926; }
+    bd.style.width = bw + 'px'; bd.style.height = bh + 'px'; bd.style.marginLeft = (-bw / 2) + 'px'; bd.style.marginTop = (-bh * HZ + h * 0.03) + 'px'; bd.style.transformOrigin = '50% ' + (HZ * 100) + '%';
+    const ms = mobile ? Math.max(84, w * 0.24) : Math.max(130, w * 0.146); const mx = bw / 2 + w * (mobile ? 0.26 : 0.31) - ms / 2, my = bh * HZ - h * (mobile ? 0.36 : 0.37) - ms / 2;
+    moonEl.style.left = mx + 'px'; moonEl.style.top = my + 'px'; moonEl.style.width = ms + 'px'; moonEl.style.height = ms + 'px';
+    moonHalo.style.left = (mx - ms * 0.55) + 'px'; moonHalo.style.top = (my - ms * 0.55) + 'px'; moonHalo.style.width = (ms * 2.1) + 'px'; moonHalo.style.height = (ms * 2.1) + 'px'; };
+  host.appendChild(bd); placeBd();
   host.appendChild(cv);
 
   const scene = new THREE.Scene();
-  scene.background = skyTexture();
-  scene.fog = new THREE.Fog(0x0b1a2f, 2500, 24000);
+  scene.fog = new THREE.Fog(0x14304f, 2500, 24000);
   const camera = new THREE.PerspectiveCamera(mobile ? 72 : 60, W() / H(), 1, 30000);
   const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
   scene.add(new THREE.AmbientLight(0xbfd2ff, 1.1));
@@ -81,11 +101,6 @@ export function startPov(o) {
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, e = 0.05 + Math.random() * 1.2; p[i * 3] = Math.cos(a) * Math.cos(e) * 2500; p[i * 3 + 1] = Math.sin(e) * 2500; p[i * 3 + 2] = Math.sin(a) * Math.cos(e) * 2500; }
     const gm = track(new THREE.BufferGeometry()); gm.setAttribute('position', new THREE.BufferAttribute(p, 3));
     sky.add(new THREE.Points(gm, track(new THREE.PointsMaterial({ color: 0xcfdcff, size: 2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.8 })))); }
-  if (o.moonSrc) { const mc = document.createElement('canvas'); mc.width = mc.height = 256; const mt = track(new THREE.CanvasTexture(mc)); mt.colorSpace = THREE.SRGBColorSpace;
-    const mi = new Image(); mi.onload = () => { const g = mc.getContext('2d'); g.save(); g.beginPath(); g.arc(128, 128, 96, 0, Math.PI * 2); g.clip(); g.drawImage(mi, 0, 0, 256, 256); g.restore();
-      const gl = g.createRadialGradient(128, 128, 90, 128, 128, 128); gl.addColorStop(0, 'rgba(170,205,255,.35)'); gl.addColorStop(1, 'rgba(170,205,255,0)'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = gl; g.fillRect(0, 0, 256, 256); mt.needsUpdate = true; }; mi.src = o.moonSrc;
-    const m = track(new THREE.SpriteMaterial({ map: mt, transparent: true, fog: false, depthWrite: false }));
-    const s = new THREE.Sprite(m); s.scale.set(260, 260, 1); s.position.set(900, 620, -2400); sky.add(s); }
 
   // City lights far below, recycled as we fly over them.
   const LN = mobile ? 1300 : 4200, lp = new Float32Array(LN * 3), lc = new Float32Array(LN * 3);
@@ -94,8 +109,6 @@ export function startPov(o) {
   const lgeo = track(new THREE.BufferGeometry()); lgeo.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lgeo.setAttribute('color', new THREE.BufferAttribute(lc, 3));
   const lights = new THREE.Points(lgeo, track(new THREE.PointsMaterial({ size: 3.2, vertexColors: true, map: track(glowTexture('255,255,255')), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
   scene.add(lights);
-  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(80000, 80000)), track(new THREE.MeshBasicMaterial({ color: 0x050a12 })));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -200; scene.add(ground);
 
   // The timeline, spread out in 3D off to the right.
   const tracks = o.tracks || [];
@@ -146,7 +159,9 @@ export function startPov(o) {
     // spread out: each clip lands well away from the one before, across the whole width and height
     if (i === 0) { px = -18; py = 6; } else {
       let nx, ny, tries = 0;
-      do { nx = (Math.random() * 2 - 1) * RANGE_X * 0.9; ny = -14 + Math.random() * (RANGE_Y + 14); tries++; } while (tries < 20 && (Math.hypot(nx - px, (ny - py) * 1.4) < 55 || Math.abs(nx - px) > 120));
+      // the first few are an easy warm-up close to the middle, then they spread out
+      const easy = i < 4, rx = easy ? 26 : RANGE_X * 0.9, y0 = easy ? -2 : -14, ry = easy ? 18 : RANGE_Y + 14, gap = easy ? 18 : 55;
+      do { nx = (Math.random() * 2 - 1) * rx; ny = y0 + Math.random() * ry; tries++; } while (tries < 20 && (Math.hypot(nx - px, (ny - py) * 1.4) < gap || Math.abs(nx - px) > 120));
       px = nx; py = ny; }
     m.position.set(px, py, z);
     m.rotation.y = -1.22 + (Math.random() - 0.5) * 0.12;
@@ -205,12 +220,12 @@ export function startPov(o) {
   let smileT = 0, hitK = 0;
   const baseFov = mobile ? 72 : 60;
   const hit = (c) => {
-    hitK = 1; const r = ret.getBoundingClientRect(), hr = host.getBoundingClientRect(); const x = r.left + r.width / 2 - hr.left, y = r.top + r.height / 2 - hr.top;
+    hitK = 1; const x = retX, y = retY;
     flash.style.background = 'radial-gradient(circle at ' + x + 'px ' + y + 'px, ' + c.color + ' 0%, rgba(255,255,255,.25) 18%, rgba(0,0,0,0) 55%)';
     if (flash.animate) flash.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 380, easing: 'ease-out' });
     if (!host.animate) return;
-    for (let i = 0; i < 12; i++) { const s = document.createElement('div'); const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4, d = 60 + Math.random() * 70;
-      s.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;pointer-events:none;background:' + c.color + ';box-shadow:0 0 10px ' + c.color;
+    for (let i = 0; i < 10; i++) { const s = document.createElement('div'); const a = (i / 10) * Math.PI * 2 + Math.random() * 0.4, d = 60 + Math.random() * 70;
+      s.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;pointer-events:none;will-change:transform,opacity;background:' + c.color;
       host.appendChild(s); const an = s.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px) scale(.2)', opacity: 0 }], { duration: 520 + Math.random() * 200, easing: 'cubic-bezier(.2,.7,.3,1)' }); an.onfinish = () => s.remove(); }
   };
   const smile = () => { faceA.style.opacity = '0'; faceB.style.opacity = '1'; clearTimeout(smileT); smileT = setTimeout(() => { faceA.style.opacity = '1'; faceB.style.opacity = '0'; }, 1400); };
@@ -219,18 +234,28 @@ export function startPov(o) {
   ret.style.cssText = 'position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px solid rgba(244,241,234,.55);box-sizing:border-box;pointer-events:none;will-change:transform;transition:border-color .12s,box-shadow .12s,width .12s,height .12s,margin .12s';
   const dot = document.createElement('div'); dot.style.cssText = 'position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:rgba(244,241,234,.8)';
   ret.appendChild(dot); host.appendChild(ret);
-  const flash = document.createElement('div'); flash.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0'; host.appendChild(flash);
+  const flash = document.createElement('div'); flash.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;will-change:opacity'; host.appendChild(flash);
+  const hint = document.createElement('div');
+  hint.textContent = mobile ? 'DRAG TO STEER' : 'STEER WITH THE ARROWS  ← → ↑ ↓';
+  hint.style.cssText = 'position:absolute;left:50%;top:' + (mobile ? '24%' : '27%') + ';transform:translateX(-50%);pointer-events:none;white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:' + (mobile ? 11 : 12) + 'px;letter-spacing:.2em;color:#F4F1EA;background:rgba(8,18,32,.62);border:1px solid rgba(244,241,234,.22);border-radius:4px;padding:8px 14px;opacity:0;transition:opacity .4s ease';
+  host.appendChild(hint);
+  let hintT = 0; const hideHint = () => { clearTimeout(hintT); hint.style.opacity = '0'; };
   ov.appendChild(img); ov.appendChild(prop); ov.appendChild(arm); ov.appendChild(clamp); ov.appendChild(mir); ov.appendChild(knob); host.appendChild(st); host.appendChild(ov); place();
 
   // A caught clip turns into a tag and is pulled along an arc up to its counter (about one second).
+  // where each counter sits, measured once (not on every catch)
+  const counterPos = {};
+  const counterAt = (lbl) => { if (lbl in counterPos) return counterPos[lbl]; let r0 = null;
+    const el = [...document.querySelectorAll('span')].find((e) => e.textContent.trim().startsWith(lbl + ' ') && e.textContent.includes('/'));
+    if (el) { const r = el.getBoundingClientRect(), hr = host.getBoundingClientRect(); const k = hr.width / (host.clientWidth || hr.width); r0 = [(r.left + r.width / 2 - hr.left) / k, (r.top + r.height / 2 - hr.top) / k]; }
+    counterPos[lbl] = r0; return r0; };
   const pull = (c) => {
     const v = c.m.position.clone().project(camera);
     let sx = (v.x * 0.5 + 0.5) * W(), sy = (-v.y * 0.5 + 0.5) * H();
     sx = Math.max(120, Math.min(W() - 120, sx)); sy = Math.max(H() * 0.25, Math.min(H() * 0.7, sy));
     const lbl = c.label;
     let ex = W() / 2, ey = 30;
-    const el = [...document.querySelectorAll('span')].find((e) => e.textContent.trim().startsWith(lbl + ' ') && e.textContent.includes('/'));
-    if (el) { const r = el.getBoundingClientRect(), hr = host.getBoundingClientRect(); const k = hr.width / (host.clientWidth || hr.width); ex = (r.left + r.width / 2 - hr.left) / k; ey = (r.top + r.height / 2 - hr.top) / k; }
+    const cp = counterAt(lbl); if (cp) { ex = cp[0]; ey = cp[1]; }
     const tag = document.createElement('div');
     tag.style.cssText = 'position:absolute;left:0;top:0;width:170px;height:40px;margin:-20px 0 0 -85px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:4px;' +
       'font-family:Inter,sans-serif;font-size:13px;font-weight:600;color:#F4F1EA;white-space:nowrap;overflow:hidden;pointer-events:none;z-index:5;background:' + c.bg + ';box-shadow:0 0 22px ' + c.color + ',0 0 4px ' + c.color;
@@ -252,16 +277,17 @@ export function startPov(o) {
 
   // Steering: arrows/WASD on the keyboard, dragging with mouse or finger.
   const keys = {};
-  const kd = (e) => { const k = e.key; if (/^(Arrow(Up|Down|Left|Right)|[wasdWASD])$/.test(k)) { keys[k.toLowerCase()] = true; e.preventDefault(); } };
+  let hintUsed = false; const usedHint = () => { if (hintUsed) return; hintUsed = true; clearTimeout(hintT); hintT = setTimeout(hideHint, 1400); };
+  const kd = (e) => { const k = e.key; if (/^(Arrow(Up|Down|Left|Right)|[wasdWASD])$/.test(k)) { keys[k.toLowerCase()] = true; e.preventDefault(); if (shown) usedHint(); } };
   const ku = (e) => { keys[e.key.toLowerCase()] = false; };
   window.addEventListener('keydown', kd, { passive: false }); window.addEventListener('keyup', ku);
   let drag = null; let tx = 0, ty = 0;
-  const pd = (e) => { drag = { x: e.clientX, y: e.clientY, tx, ty }; host.style.cursor = 'grabbing'; try { host.setPointerCapture(e.pointerId); } catch (err) {} };
+  const pd = (e) => { usedHint(); drag = { x: e.clientX, y: e.clientY, tx, ty }; host.style.cursor = 'grabbing'; try { host.setPointerCapture(e.pointerId); } catch (err) {} };
   const pm = (e) => { if (!drag) return; const r = host.getBoundingClientRect(); const sx = (RANGE_X * 3.2) / r.width, sy = (RANGE_Y * 3.2) / r.height;
     tx = Math.max(-RANGE_X, Math.min(RANGE_X, drag.tx + (e.clientX - drag.x) * sx)); ty = Math.max(-RANGE_Y, Math.min(RANGE_Y, drag.ty - (e.clientY - drag.y) * sy)); };
   const pu = () => { drag = null; host.style.cursor = 'grab'; };
   host.addEventListener('pointerdown', pd); host.addEventListener('pointermove', pm); host.addEventListener('pointerup', pu); host.addEventListener('pointercancel', pu);
-  const onResize = () => { renderer.setSize(W(), H(), false); camera.aspect = W() / H(); camera.updateProjectionMatrix(); place(); };
+  const onResize = () => { cw = host.clientWidth || cw; ch = host.clientHeight || ch; renderer.setSize(W(), H(), false); camera.aspect = W() / H(); camera.updateProjectionMatrix(); place(); placeBd(); for (const k in counterPos) delete counterPos[k]; };
   const ro = new ResizeObserver(onResize); ro.observe(host);
 
   const counterPoint = (ti) => {
@@ -273,7 +299,7 @@ export function startPov(o) {
     const dir = v.sub(camera.getWorldPosition(new THREE.Vector3())).normalize();
     return camera.getWorldPosition(new THREE.Vector3()).add(dir.multiplyScalar(45));
   };
-  const aimV = new THREE.Vector3(); let lockC = null;
+  const aimV = new THREE.Vector3(); let lockC = null, retX = 0, retY = 0;
   let stopped = false, raf = 0, last = performance.now(), cx = 0, cy = 0, vx = 0, svx = 0, svy = 0, ended = false, t0 = last;
   const step = (now) => {
     if (stopped) return;
@@ -319,12 +345,14 @@ export function startPov(o) {
     // aim: the point the plane is heading for, and whether a clip is on that line
     aimV.set(cx, cy, rz - 90).project(camera);
     let lock = null; for (let i = 0; i < cards.length; i++) { const c = cards[i]; if (c.done) continue; const dz = c.m.position.z - rz; if (dz < -320 || dz > 0) continue; if (Math.abs(c.m.position.x - cx) < CATCH_X && Math.abs(c.m.position.y - cy) < CATCH_Y) { lock = c; break; } }
-    ret.style.transform = 'translate(' + ((aimV.x * 0.5 + 0.5) * W()).toFixed(1) + 'px,' + ((-aimV.y * 0.5 + 0.5) * H()).toFixed(1) + 'px)';
+    retX = (aimV.x * 0.5 + 0.5) * W(); retY = (-aimV.y * 0.5 + 0.5) * H();
+    ret.style.transform = 'translate(' + retX.toFixed(1) + 'px,' + retY.toFixed(1) + 'px)';
+    bd.style.transform = 'translateY(' + (camera.rotation.x * H() * 0.85).toFixed(1) + 'px) rotate(' + (camera.rotation.z * 57.2958).toFixed(2) + 'deg)';
     if (lock !== lockC) { lockC = lock; ret.style.borderColor = lock ? lock.color : 'rgba(244,241,234,.55)'; ret.style.boxShadow = lock ? '0 0 14px ' + lock.color + ', inset 0 0 8px ' + lock.color : 'none'; dot.style.background = lock ? lock.color : 'rgba(244,241,234,.8)'; }
     renderer.render(scene, camera);
     // the shot ends on time while clips are still coming, so the cut back to the side view feels continuous
     const allGone = cards.every((c) => c.done || c.m.position.z - rz > 10);
-    if (!ended && (now - t0 > (o.durMs || 9500) || allGone)) { ended = true; if (o.onEnd) o.onEnd(cards.filter((c) => c.done || c.m.position.z - rz > -10).map((c) => c.key)); }
+    if (!ended && (now - t0 > (o.durMs || 15000) || allGone)) { ended = true; if (o.onEnd) o.onEnd(cards.filter((c) => c.done || c.m.position.z - rz > -10).map((c) => c.key)); }
     if (!stopped) raf = requestAnimationFrame(step);
   };
   const upload = () => { disposables.forEach((d) => { if (d && d.isTexture) { try { renderer.initTexture(d); } catch (err) {} } }); };
@@ -332,17 +360,21 @@ export function startPov(o) {
   // shaders compile in the background where the browser supports it, so the side view keeps flowing meanwhile
   if (renderer.compileAsync) renderer.compileAsync(scene, camera).then(() => { if (!stopped) warmUp(); }).catch(() => { if (!stopped) warmUp(); });
   else warmUp();
-  if (shown) raf = requestAnimationFrame(step);
+  const showHint = () => { hint.style.opacity = '1'; clearTimeout(hintT); hintT = setTimeout(hideHint, 4200);
+    // measure the counters a moment after the cut, away from the cut frame itself
+    setTimeout(() => { if (!stopped) cards.forEach((c) => counterAt(c.label)); }, 350); };
+  if (shown) { raf = requestAnimationFrame(step); showHint(); }
 
   return {
     reveal() {
       if (shown || stopped) return; shown = true;
       host.style.visibility = 'visible'; host.style.pointerEvents = 'auto';
       last = performance.now(); t0 = last; raf = requestAnimationFrame(step);
+      showHint();
     },
     drop(keys) { const K = {}; (keys || []).forEach((k) => { K[k] = true; }); cards.forEach((c) => { if (K[c.key] && !c.done) { c.done = true; c.m.visible = false; } }); },
     stop(later) {
-      if (stopped) return; stopped = true; clearTimeout(smileT);
+      if (stopped) return; stopped = true; clearTimeout(smileT); clearTimeout(hintT);
       cancelAnimationFrame(raf); ro.disconnect();
       if (later) {
         // lift the view off at once, and free the 3D memory a moment later so the cut back stays smooth
