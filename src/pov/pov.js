@@ -50,12 +50,14 @@ export function startPov(o) {
   const host = o.host; const mobile = !!o.mobile;
   host.innerHTML = '';
   let shown = !o.hidden;
+  // decode the cockpit and both mirror faces ahead of time, so neither the cut nor the first smile waits on them
+  const keepImgs = [o.cockpitSrc, o.faceSrc, o.smileSrc].filter(Boolean).map((u) => { const im = new Image(); im.src = u; if (im.decode) im.decode().catch(() => {}); return im; });
   host.style.visibility = shown ? 'visible' : 'hidden';
   host.style.pointerEvents = shown ? 'auto' : 'none'; host.style.touchAction = 'none'; host.style.overflow = 'hidden'; host.style.cursor = 'grab';
   const W = () => host.clientWidth || 1440, H = () => host.clientHeight || 900;
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(mobile ? 1.5 : 2, window.devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
   renderer.setSize(W(), H(), false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const cv = renderer.domElement; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
@@ -138,13 +140,13 @@ export function startPov(o) {
     const m = new THREE.Mesh(track(new THREE.BoxGeometry(50, 11.5, 3.2)), [side, side, side, side, face, face]);
     const halo = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: track(glowTexture(new THREE.Color(c.color).toArray().map((v) => Math.round(v * 255)).join(','))), blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.35 })));
     halo.scale.set(70, 30, 1); m.add(halo);
-    const z = -(300 + i * GAP);
+    const z = -(140 + i * GAP);
     m.position.set((Math.random() - 0.5) * RANGE_X * 1.7, -6 + Math.random() * (RANGE_Y + 4), z);
     m.rotation.y = -1.22 + (Math.random() - 0.5) * 0.12;
     scene.add(m);
     return { key: c.key, ti: c.ti, label: c.label, name: c.name, color: c.color, bg: c.bg, m, mats: [side, face, halo.material], done: false, t: 0, bob: Math.random() * 6 };
   });
-  const endZ = cards.length ? -(300 + (cards.length - 1) * GAP) - 120 : -900;
+  const endZ = cards.length ? -(140 + (cards.length - 1) * GAP) - 120 : -900;
 
   // Cockpit overlay: instrument panel, nose, spinning propeller.
   const ov = document.createElement('div');
@@ -295,9 +297,18 @@ export function startPov(o) {
       last = performance.now(); t0 = last; raf = requestAnimationFrame(step);
     },
     drop(keys) { const K = {}; (keys || []).forEach((k) => { K[k] = true; }); cards.forEach((c) => { if (K[c.key] && !c.done) { c.done = true; c.m.visible = false; } }); },
-    stop() {
+    stop(later) {
       if (stopped) return; stopped = true; clearTimeout(smileT);
       cancelAnimationFrame(raf); ro.disconnect();
+      if (later) {
+        // lift the view off at once, and free the 3D memory a moment later so the cut back stays smooth
+        host.style.visibility = 'hidden'; host.style.pointerEvents = 'none';
+        window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
+        setTimeout(() => this.stop2(), 1200); return;
+      }
+      this.stop2();
+    },
+    stop2() {
       window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
       host.removeEventListener('pointerdown', pd); host.removeEventListener('pointermove', pm); host.removeEventListener('pointerup', pu); host.removeEventListener('pointercancel', pu);
       disposables.forEach((d) => { try { d.dispose(); } catch (err) {} });

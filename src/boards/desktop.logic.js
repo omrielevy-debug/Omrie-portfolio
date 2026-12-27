@@ -148,6 +148,8 @@ const st = this.state;
 const ph = st.phase;
 if (ph !== 'intro' && ph !== 'cruise' && ph !== 'approach') { this.sndEngine(false, 0, 0); this.raf = null; return; }
 const tnow = Date.now(); const dt = Math.min(64, tnow - last); last = tnow;
+// while the eyes view is on screen the side view underneath stays still: no re-render every frame
+if (ph === 'cruise' && st.shot === 4) { this.sndEngine(true, (st.v || 0) / 0.36, 0); this.raf = requestAnimationFrame(step); return; }
 const base = 0.36;
 const got = Object.assign({}, st.got || {});
 const caught = Object.keys(got).length;
@@ -647,10 +649,10 @@ const got = this.state.got || {}; this.pov.drop(Object.keys(got));
 this.setState({ shot: 4 }); this.sfx('cut'); this.pov.reveal();
 });
 }
-povCatch(k) { const st = this.state; const got = Object.assign({}, st.got || {}); if (got[k]) return; const first = Object.keys(got).length === 0; got[k] = st.now || 1; this.setState({ got: got }); const a = this.airSet().find((x) => x.key === k); this.bc(first ? 'first' : ['build', 'design', 'video'][a ? a.ti : 0], first); }
+povCatch(k) { const st = this.state; const got = Object.assign({}, st.got || {}); if (got[k]) return; const first = Object.keys(got).length === 0; got[k] = (Date.now() - (this.cruiseT || Date.now())) || 1; this.setState({ got: got }); const a = this.airSet().find((x) => x.key === k); this.bc(first ? 'first' : ['build', 'design', 'video'][a ? a.ti : 0], first); }
 extX() { const W = window.innerWidth || 1440, H = window.innerHeight || 900; const sc = Math.min(W / 1440, H / 900); return Math.max(0, Math.round((W / sc - 1440) / 2)); }
-povStop() { this.povPrepT = 0; this.povReady = null; if (this.pov) { try { this.pov.stop(); } catch (err) {} this.pov = null; } }
-povEnd(passed) { this.povStop(); if (this.state.shot !== 4) return;
+povStop(later) { this.povPrepT = 0; this.povReady = null; if (this.pov) { try { this.pov.stop(later); } catch (err) {} this.pov = null; } }
+povEnd(passed) { if (this.state.shot !== 4) { this.povStop(); return; }
 const list = this.povList || []; const w0 = this.w0 || 0; const got = this.state.got || {}; const P = {}; (passed || []).forEach((k) => { P[k] = true; });
 const dMin = list.length ? Math.min.apply(null, list.map((a) => a.d)) : 0;
 // clips the pilot already flew past (in the eyes view, or before it) don't come back in the side view
@@ -658,7 +660,8 @@ this.povGone = this.povGone || {}; this.airSet().forEach((a) => { if (!got[a.key
 // the clips still ahead keep coming: place the next one just ahead of the plane
 const next = this.airSet().filter((a) => !got[a.key] && !this.povGone[a.key]).sort((a, b) => a.d - b.d)[0];
 const w = next ? w0 + next.d - (1500 + this.extX() - 1250) : (this.state.w || 0);
-this.setState({ shot: 0, w: w }); this.sfx('cut'); this.crossZoom(true); }
+// straight back to the wide side view. It is drawn underneath first, then the eyes view is lifted off it two frames later
+this.setState({ shot: 0, w: w }); requestAnimationFrame(() => requestAnimationFrame(() => { this.povStop(true); this.sfx('cut'); })); }
 crossZoom(cut) {
 this.bc('zoom', true); if (!cut) this.sfx('whoosh', 0);
 this.czCut = !!cut; this.czT = Date.now(); this.camT0 = null; this.setState({ cz: 1 });
