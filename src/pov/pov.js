@@ -2,7 +2,7 @@
 // startPov(opts) mounts a canvas + cockpit overlay into opts.host and returns { stop }.
 import * as THREE from 'three';
 
-const SPEED = 175;          // world units per second
+const SPEED = 158;          // world units per second
 const GAP = 95;            // distance between clip cards
 const CATCH_X = 34, CATCH_Y = 22;
 const RANGE_X = 70, RANGE_Y = 38;
@@ -276,7 +276,7 @@ export function startPov(o) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     const kx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
     const ky = (keys.arrowup || keys.w ? 1 : 0) - (keys.arrowdown || keys.s ? 1 : 0);
-    svx += (kx * 250 - svx) * Math.min(1, dt * 11); svy += (ky * 150 - svy) * Math.min(1, dt * 11);
+    svx += (kx * 225 - svx) * Math.min(1, dt * 11); svy += (ky * 135 - svy) * Math.min(1, dt * 11);
     if (Math.abs(svx) > 0.5 || Math.abs(svy) > 0.5) { tx = Math.max(-RANGE_X, Math.min(RANGE_X, tx + svx * dt)); ty = Math.max(-RANGE_Y, Math.min(RANGE_Y, ty + svy * dt)); }
     const nx = cx + (tx - cx) * Math.min(1, dt * 9), ny = cy + (ty - cy) * Math.min(1, dt * 9);
     vx = (nx - cx) / Math.max(dt, 1e-3); cx = nx; cy = ny;
