@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 
 const SPEED = 158;          // world units per second
-const GAP = 95;            // distance between clip cards
+const GAP = 130;           // distance between clip cards
 const CATCH_X = 34, CATCH_Y = 22;
-const RANGE_X = 70, RANGE_Y = 38;
+const RANGE_X = 105, RANGE_Y = 58;
 
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
@@ -141,10 +141,14 @@ export function startPov(o) {
     const m = new THREE.Mesh(track(new THREE.BoxGeometry(50, 11.5, 3.2)), [side, side, side, side, face, face]);
     const halo = new THREE.Sprite(track(new THREE.SpriteMaterial({ map: track(glowTexture(new THREE.Color(c.color).toArray().map((v) => Math.round(v * 255)).join(','))), blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.35 })));
     halo.scale.set(70, 30, 1); m.add(halo);
-    const z = -(140 + i * GAP);
+    const z = i === 0 ? -85 : -(85 + i * GAP);
     // a flowing path: each clip is a short hop from the one before, so the pilot can chain catches
-    px = Math.max(-RANGE_X * 0.85, Math.min(RANGE_X * 0.85, px + (Math.random() - 0.5) * 100)); py = Math.max(-6, Math.min(RANGE_Y, py + (Math.random() - 0.5) * 40));
-    m.position.set(i === 0 ? px * 0.4 : px, i === 0 ? 10 : py, z);
+    // spread out: each clip lands well away from the one before, across the whole width and height
+    if (i === 0) { px = -18; py = 6; } else {
+      let nx, ny, tries = 0;
+      do { nx = (Math.random() * 2 - 1) * RANGE_X * 0.9; ny = -14 + Math.random() * (RANGE_Y + 14); tries++; } while (tries < 20 && (Math.hypot(nx - px, (ny - py) * 1.4) < 55 || Math.abs(nx - px) > 120));
+      px = nx; py = ny; }
+    m.position.set(px, py, z);
     m.rotation.y = -1.22 + (Math.random() - 0.5) * 0.12;
     scene.add(m);
     return { key: c.key, ti: c.ti, label: c.label, name: c.name, color: c.color, bg: c.bg, m, mats: [side, face, halo.material], done: false, t: 0, bob: Math.random() * 6 };
@@ -156,7 +160,7 @@ export function startPov(o) {
   for (let i = 0; i < SN; i++) putStreak(i, -20 - Math.random() * 420, 0, 0);
   const sgeo = track(new THREE.BufferGeometry()); sgeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   scene.add(new THREE.LineSegments(sgeo, track(new THREE.LineBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))));
-  const endZ = cards.length ? -(140 + (cards.length - 1) * GAP) - 120 : -900;
+  const endZ = cards.length ? -(85 + (cards.length - 1) * GAP) - 120 : -900;
 
   // Cockpit overlay: instrument panel, nose, spinning propeller.
   const ov = document.createElement('div');

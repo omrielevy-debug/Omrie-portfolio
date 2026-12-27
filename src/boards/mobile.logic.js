@@ -34,7 +34,8 @@ if (this._air) return this._air;
 const D = this.data();
 const pools = [0, 1, 2].map((ti) => D[ti].clips.map((c, ci) => ({ ti: ti, ci: ci, kind: c.kind })).filter((x) => x.kind !== 'next'));
 const lanes = [150, 262, 374, 486, 598];
-let seed = 20261206;
+// a new order of clips on every flight
+let seed = (Math.random() * 2147483647) | 0;
 const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let q = Math.imul(seed ^ seed >>> 15, 1 | seed); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
 const shuf = (arr) => { const r = arr.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const tmp = r[i]; r[i] = r[j]; r[j] = tmp; } return r; };
 const queues = pools.map((pl) => shuf(pl)); const qi = [0, 0, 0];
@@ -134,6 +135,7 @@ this.later(() => { this.setState({ phase: 'timeline', touched: true, bc: null })
 this.later(() => this.setState({ touched: false }), 4800);
 }
 journey() {
+this._air = null;
 this.clearT();
 this.setState({ got: {}, now: 0, v: 0.2, w: 0 });
 this.anchor = null;

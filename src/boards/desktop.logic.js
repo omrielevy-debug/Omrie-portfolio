@@ -114,7 +114,8 @@ if (this._air) return this._air;
 const D = this.data();
 const pools = [0, 1, 2].map((ti) => D[ti].clips.map((c, ci) => ({ ti: ti, ci: ci, kind: c.kind })).filter((x) => x.kind !== 'next'));
 const lanes = [140, 250, 360, 470, 570];
-let seed = 20261205;
+// a new order of clips on every flight
+let seed = (Math.random() * 2147483647) | 0;
 const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let q = Math.imul(seed ^ seed >>> 15, 1 | seed); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
 const shuf = (arr) => { const r = arr.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const tmp = r[i]; r[i] = r[j]; r[j] = tmp; } return r; };
 const queues = pools.map((pl) => shuf(pl)); const qi = [0, 0, 0];
@@ -237,6 +238,7 @@ this.later(() => this.setState({ touched: false }), 4800);
 }
 journey(fromAir) {
 this.clearT();
+this._air = null;
 this.setState({ got: {}, now: 0, v: 0.2, w: 0 });
 this.keys = {}; this.svx = 0; this.svy = 0;
 const reset = { steered: false, pitch: 0, step: 0, sx: 0, sy: 0, view: 0, ti: 2, x: 4, mode: 'key', moved: false, drag: null, smooth: true, face: 1, touched: false };
