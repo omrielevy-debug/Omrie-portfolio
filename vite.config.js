@@ -68,7 +68,9 @@ function seoPlugin() {
     name: 'seo-layer',
     transformIndexHtml(html) {
       const d = seoData();
-      const title = `${d.name} — ${d.roles}`;
+      // the other spellings people search for go into the title Google shows: Omrie Levy (Omri Levy · עמרי לוי)
+      const title = d.seo.titleAlt ? `${d.name} (${d.seo.titleAlt}) — ${d.roles.split(' · ')[0]}` : `${d.name} — ${d.roles}`;
+      const descAll = d.seo.descHe ? `${d.subtitle} ${d.seo.descHe}` : d.subtitle;
       const og = SITE + '/og.jpg';
       const ld = { '@context': 'https://schema.org', '@graph': [
         { '@type': 'Person', '@id': SITE + '/#person', name: d.name, ...(d.seo.alternateName ? { alternateName: d.seo.alternateName } : {}), jobTitle: d.roles.split(' · ')[0], description: d.subtitle, url: SITE + '/', image: og, sameAs: d.sameAs,
@@ -83,7 +85,7 @@ function seoPlugin() {
       ] };
       const head = [
         `<title>${esc(title)}</title>`,
-        `<meta name="description" content="${esc(d.subtitle)}">`,
+        `<meta name="description" content="${esc(descAll)}">`,
         `<link rel="canonical" href="${SITE}/">`,
         `<meta property="og:type" content="website">`,
         `<meta property="og:site_name" content="${esc(d.name)}">`,
@@ -106,6 +108,7 @@ function seoPlugin() {
       const svcHtml = d.services ? svcBlock(d.services.en) + svcBlock(d.services.he, 'he') : '';
       const body = `<main class="seo-text">
 <h1>${esc(d.name)}</h1>
+${(d.seo.alternateName || []).length ? `<p>Also written: ${esc([].concat(d.seo.alternateName).join(' · '))}</p>` : ''}
 <p>${esc(d.roles)}</p>
 <p>${esc(d.subtitle)}</p>
 ${d.about ? `<section><h2>About</h2>${para(d.about)}</section>` : ''}
