@@ -7,6 +7,7 @@ export { startTransition } from 'react';
 const SPEED = 158;          // world units per second
 const GAP = 130;           // distance between clip cards
 const CATCH_X = 34, CATCH_Y = 22;
+const START_Y = 16; // the pilot starts level with the first clips and a touch above them
 const RANGE_X = 105, RANGE_Y = 58;
 
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -87,7 +88,7 @@ export function startPov(o) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x14304f, 2500, 24000);
   const camera = new THREE.PerspectiveCamera(mobile ? 72 : 60, W() / H(), 1, 30000);
-  const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+  const rig = new THREE.Group(); rig.position.y = START_Y; rig.add(camera); scene.add(rig);
   scene.add(new THREE.AmbientLight(0xbfd2ff, 1.1));
   const key = new THREE.DirectionalLight(0xffe2c0, 1.4); key.position.set(-1, 2, 1); scene.add(key);
 
@@ -283,7 +284,7 @@ export function startPov(o) {
   const kd = (e) => { const k = e.key; if (/^(Arrow(Up|Down|Left|Right)|[wasdWASD])$/.test(k)) { keys[k.toLowerCase()] = true; e.preventDefault(); if (shown) usedHint(); } };
   const ku = (e) => { keys[e.key.toLowerCase()] = false; };
   window.addEventListener('keydown', kd, { passive: false }); window.addEventListener('keyup', ku);
-  let drag = null; let tx = 0, ty = 0;
+  let drag = null; let tx = 0, ty = START_Y;
   const pd = (e) => { usedHint(); drag = { x: e.clientX, y: e.clientY, tx, ty }; host.style.cursor = 'grabbing'; try { host.setPointerCapture(e.pointerId); } catch (err) {} };
   const pm = (e) => { if (!drag) return; const r = host.getBoundingClientRect(); const sx = (RANGE_X * 3.2) / r.width, sy = (RANGE_Y * 3.2) / r.height;
     tx = Math.max(-RANGE_X, Math.min(RANGE_X, drag.tx + (e.clientX - drag.x) * sx)); ty = Math.max(-RANGE_Y, Math.min(RANGE_Y, drag.ty - (e.clientY - drag.y) * sy)); };
@@ -302,7 +303,7 @@ export function startPov(o) {
     return camera.getWorldPosition(new THREE.Vector3()).add(dir.multiplyScalar(45));
   };
   const aimV = new THREE.Vector3(); let lockC = null, retX = 0, retY = 0;
-  let stopped = false, raf = 0, last = performance.now(), cx = 0, cy = 0, vx = 0, svx = 0, svy = 0, ended = false, t0 = last;
+  let stopped = false, raf = 0, last = performance.now(), cx = 0, cy = START_Y, vx = 0, svx = 0, svy = 0, ended = false, t0 = last;
   const step = (now) => {
     if (stopped) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
